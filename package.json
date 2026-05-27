@@ -1,10 +1,10 @@
 {
   "name": "agent-cost",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Local-first token, context, and tool-call profiler for AI coding agents.",
   "type": "module",
   "bin": {
-    "agent-cost": "./dist/cli.js"
+    "agent-cost": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -42,6 +42,10 @@
   ],
   "engines": {
     "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "license": "MIT",
   "devDependencies": {

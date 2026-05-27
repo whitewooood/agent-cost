@@ -5,7 +5,11 @@ All notable changes to Agent Cost Profiler will be documented in this file.
 The project follows a practical pre-1.0 changelog style while the CLI surface is
 still evolving.
 
-## 0.0.0 - Unreleased
+## Unreleased
+
+- No unreleased changes yet.
+
+## 0.1.0 - 2026-05-27
 
 ### Added
 
