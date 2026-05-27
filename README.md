@@ -2,24 +2,63 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-Agent Cost Profiler is a local-first cost and behavior profiler for AI coding
-agents. It shows where an agent spent tokens, time, tool calls, retries, and
-context budget during a coding task.
+Local-first token, context, and tool-call profiler for AI coding agents.
 
-The first target is developers who use tools such as Codex, Claude Code, Cursor,
-OpenCode, GitHub Copilot CLI, or custom agent runners and want a concrete answer
-to one question:
+Agent Cost Profiler answers one expensive question:
 
 > Why did this small task spend so much context and money?
 
-## Product Thesis
+It wraps agent commands, imports Codex archived sessions, and turns noisy local
+telemetry into HTML/JSON reports you can inspect before changing prompts,
+instructions, or workflows.
 
-AI coding agents are becoming normal development infrastructure, but their cost
-profile is still opaque. Developers can see the final diff, but not the waste
-pattern that produced it: repeated file reads, huge prompts, low-value tool
-calls, failed loops, duplicated context, and model switches.
+## Quickstart
 
-This project should make that visible in one command:
+```bash
+npm install
+npm run build
+node dist/cli.js codex sessions --dir examples/fixtures/codex-archives
+node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-baseline
+node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-baseline
+node dist/cli.js report --share-safe
+```
+
+See [docs/demo.md](docs/demo.md) for a full fixture-based demo that does not
+read your real `~/.codex` data.
+
+## Install
+
+From this repository:
+
+```bash
+npm install
+npm run build
+node dist/cli.js doctor
+```
+
+After npm publication, the intended usage is:
+
+```bash
+npx agent-cost doctor
+npx agent-cost run -- npm test
+npx agent-cost report
+```
+
+## What It Shows
+
+- Wrap an agent command and collect a run trace.
+- Import and inspect local Codex archived sessions.
+- Show token usage, cache ratio, context-window usage, last-turn metrics, tool
+  calls, command failures, repeated commands, output volume, and git diff size.
+- Generate local `report.html`, `report.json`, share-safe reports, and
+  before/after compare reports.
+- Compare two runs to show whether changes reduced output, estimated tokens,
+  waste patterns, or time.
+- Generate a share-safe report that redacts local paths, command arguments, log
+  previews, file paths, and evidence strings.
+- Keep all source code, prompts, and traces local by default.
+
+## Common Commands
 
 ```bash
 agent-cost run -- codex "fix the failing test"
@@ -28,41 +67,11 @@ agent-cost report
 agent-cost report --share-safe
 agent-cost compare <baseline-run> <candidate-run>
 agent-cost adapters
-agent-cost import codex-session <jsonl-path>
 agent-cost codex sessions --limit 10
 agent-cost codex preview <session-id>
 agent-cost codex import <session-id>
+agent-cost import codex-session <jsonl-path>
 ```
-
-## MVP Scope
-
-- Wrap an agent command and collect a run trace.
-- Capture process duration, command output, tool-like log events, file reads,
-  git diff size, and provider token/cost metadata when available.
-- Normalize traces into one local JSONL event format.
-- Generate a local HTML report with:
-  - timestamped stdout/stderr timeline
-  - top waste patterns
-  - file-level git diff summary
-  - retry and loop detection
-  - concrete optimization suggestions
-- Compare two runs to show whether changes reduced output, estimated tokens,
-  waste patterns, or time.
-- Generate a share-safe report that redacts local paths, command arguments, log
-  previews, file paths, and evidence strings.
-- Select adapters explicitly with `--adapter <id>` and inspect adapter
-  capabilities with `agent-cost adapters`.
-- Import Codex archived session JSONL explicitly with
-  `agent-cost import codex-session <jsonl-path>` to turn Codex token/tool
-  telemetry into a normal agent-cost report.
-- Discover local Codex archived sessions with `agent-cost codex sessions`,
-  preview a session before importing it, and import by session id when the id is
-  unique in the scanned archive directory.
-- For imported Codex sessions, show a token summary, cache ratio, context-window
-  usage, last-turn token metrics, merged tool calls by call id, and Codex waste
-  patterns such as failed commands, repeated commands, low cache ratio, and high
-  tool output.
-- Keep all source code, prompts, and traces local by default.
 
 ## Non-Goals For v0
 
@@ -106,10 +115,14 @@ stored under `.agent-cost/compares/`. Both are ignored by git.
 ```bash
 node dist/cli.js run -- node examples/noisy-agent-run.js
 node dist/cli.js report
+
+node dist/cli.js codex sessions --dir examples/fixtures/codex-archives
+node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-baseline
 ```
 
 The example intentionally repeats a diagnostic line and writes
-`example-output.txt`, so the report has a visible waste pattern to show.
+`example-output.txt`, so the report has a visible waste pattern to show. The
+Codex fixture is synthetic and safe to use in screenshots, docs, and tests.
 
 ## Adapters
 

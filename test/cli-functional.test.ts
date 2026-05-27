@@ -665,3 +665,34 @@ test("codex session discovery lists, filters, previews, and imports archived ses
   assert.match(missing.stdout, /No Codex sessions found/);
   assert.match(missing.stdout, /warning:/);
 });
+
+test("public Codex demo fixtures remain listable, previewable, importable, and comparable", async () => {
+  const cwd = await createGitFixture();
+  const fixtureDir = join(repoRoot, "examples", "fixtures", "codex-archives");
+
+  const listed = await run(process.execPath, [cliPath, "codex", "sessions", "--dir", fixtureDir, "--json"], cwd);
+  const scan = JSON.parse(listed.stdout) as any;
+  assert.equal(scan.sessions.some((session: any) => session.sessionId === "launch-baseline"), true);
+  assert.equal(scan.sessions.some((session: any) => session.sessionId === "launch-improved"), true);
+
+  const preview = await run(process.execPath, [cliPath, "codex", "preview", "--dir", fixtureDir, "launch-baseline"], cwd);
+  assert.match(preview.stdout, /Codex session launch-baseline/);
+  assert.match(preview.stdout, /2 failed/);
+
+  await run(process.execPath, [cliPath, "codex", "import", "--dir", fixtureDir, "launch-baseline"], cwd);
+  const baselineRun = await latestRunId(cwd);
+  await run(process.execPath, [cliPath, "report", "--share-safe", baselineRun], cwd);
+  const shareSafe = await readRunJson<any>(cwd, baselineRun, "report.share.json");
+  assert.equal(shareSafe.import.sourcePath, "[redacted source path]");
+  assert.equal(shareSafe.tokenUsage.totalTokens, 2200);
+
+  await run(process.execPath, [cliPath, "codex", "import", "--dir", fixtureDir, "launch-improved"], cwd);
+  const improvedRun = await latestRunId(cwd);
+  await run(process.execPath, [cliPath, "compare", baselineRun, improvedRun], cwd);
+  const compareDirs = (await readdir(join(cwd, ".agent-cost", "compares"))).sort();
+  const compareReport = JSON.parse(
+    await readFile(join(cwd, ".agent-cost", "compares", compareDirs.at(-1)!, "compare.json"), "utf8")
+  ) as any;
+  assert.equal(compareReport.delta.totalTokens, -970);
+  assert.equal(compareReport.delta.failedToolCalls, -2);
+});

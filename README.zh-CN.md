@@ -2,15 +2,56 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-Agent Cost Profiler 是一个本地优先的 AI 编程代理成本与行为分析工具。它用来回答一个很具体的问题：
+Agent Cost Profiler 是一个本地优先的 AI 编程代理 token、context 和 tool-call 分析工具。
+
+它回答一个很具体、也很昂贵的问题：
 
 > 为什么一个很小的任务，会消耗这么多上下文、时间和钱？
 
-## 产品判断
+它可以包装 agent 命令、导入 Codex archived sessions，并把嘈杂的本地 telemetry 转成可检查的 HTML/JSON 报告，帮助你调整 prompt、项目指令和工作流。
 
-AI 编程代理正在变成开发基础设施，但它们的成本结构仍然不透明。开发者通常只能看到最终 diff，却很难看到产生这个 diff 的过程里发生了什么：重复读取文件、巨大上下文、低价值工具调用、失败重试、重复日志、模型切换。
+## Quickstart
 
-这个项目的第一版目标是用一条命令把这些行为记录下来：
+```bash
+npm install
+npm run build
+node dist/cli.js codex sessions --dir examples/fixtures/codex-archives
+node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-baseline
+node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-baseline
+node dist/cli.js report --share-safe
+```
+
+完整的 fixture demo 见 [docs/demo.zh-CN.md](docs/demo.zh-CN.md)。这个 demo 不会读取你的真实 `~/.codex` 数据。
+
+## 安装
+
+从当前仓库使用：
+
+```bash
+npm install
+npm run build
+node dist/cli.js doctor
+```
+
+npm 发布后的目标用法：
+
+```bash
+npx agent-cost doctor
+npx agent-cost run -- npm test
+npx agent-cost report
+```
+
+## 它能看到什么
+
+- 包装任意 agent 或命令并采集一次运行 trace。
+- 导入并检查本地 Codex archived sessions。
+- 展示 token usage、cache ratio、context-window 使用率、last-turn 指标、tool calls、失败命令、重复命令、输出体积和 git diff 大小。
+- 生成本地 `report.html`、`report.json`、share-safe 报告和 before/after compare 报告。
+- 支持 `agent-cost compare <baseline-run> <candidate-run>`，对比两次 run 的输出体积、估算 token、耗时、diff 和浪费模式变化。
+- 支持 `agent-cost report --share-safe`，隐藏本机路径、命令参数、日志预览、文件路径和证据文本。
+- 默认所有数据只保存在本地。
+
+## 常用命令
 
 ```bash
 agent-cost run -- codex "fix the failing test"
@@ -19,26 +60,11 @@ agent-cost report
 agent-cost report --share-safe
 agent-cost compare <baseline-run> <candidate-run>
 agent-cost adapters
-agent-cost import codex-session <jsonl-path>
 agent-cost codex sessions --limit 10
 agent-cost codex preview <session-id>
 agent-cost codex import <session-id>
+agent-cost import codex-session <jsonl-path>
 ```
-
-## MVP 范围
-
-- 包装任意 agent 或命令并采集一次运行 trace。
-- 记录运行时长、退出码、stdout、stderr、事件 JSONL、git 前后状态和 diff。
-- 在无法拿到真实 token usage 时，用输出体积估算 token 规模。
-- 生成本地 HTML 和 JSON 报告，包括 stdout/stderr 时间线、文件级 diff 统计和 top waste patterns。
-- 支持 `agent-cost compare <baseline-run> <candidate-run>`，对比两次 run 的输出体积、估算 token、耗时、diff 和浪费模式变化。
-- 支持 `agent-cost report --share-safe`，隐藏本机路径、命令参数、日志预览、文件路径和证据文本。
-- 支持 `--adapter <id>` 显式选择 adapter，并通过 `agent-cost adapters` 查看能力。
-- 支持 `agent-cost import codex-session <jsonl-path>` 显式导入 Codex archived session，把 token/tool telemetry 转成普通 agent-cost 报告。
-- 支持 `agent-cost codex sessions` 发现本地 Codex archived sessions，导入前先 preview，并在 session id 唯一时直接按 id 导入。
-- 对导入的 Codex session，报告会展示 token 摘要、cache ratio、context window 使用率、last-turn token 指标、按 call id 合并后的工具调用，以及失败命令、重复命令、低缓存比例、高工具输出等 Codex 专属 waste patterns。
-- 给出基于证据的浪费模式建议，例如重复输出、无 diff 大量输出、失败命令、长时间无输出等。
-- 默认所有数据只保存在本地。
 
 ## v0 非目标
 
@@ -80,9 +106,12 @@ node dist/cli.js codex import <session-id>
 ```bash
 node dist/cli.js run -- node examples/noisy-agent-run.js
 node dist/cli.js report
+
+node dist/cli.js codex sessions --dir examples/fixtures/codex-archives
+node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-baseline
 ```
 
-这个示例会故意重复输出一行诊断信息，并写入 `example-output.txt`，方便报告展示 waste patterns。
+这个示例会故意重复输出一行诊断信息，并写入 `example-output.txt`，方便报告展示 waste patterns。Codex fixture 是合成数据，可以安全用于截图、文档和测试。
 
 ## Adapters
 
