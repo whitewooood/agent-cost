@@ -68,15 +68,15 @@ Initial commands:
 
 ```bash
 agent-cost run -- <agent command>
-agent-cost report [run-id]
+agent-cost report [--share-safe] [run-id]
+agent-cost compare <baseline-run> <candidate-run>
 agent-cost doctor
-agent-cost clean --older-than 30d
+agent-cost clean
 ```
 
 Later commands:
 
 ```bash
-agent-cost compare <run-a> <run-b>
 agent-cost github-comment <run-id>
 agent-cost rules test
 ```
@@ -101,6 +101,8 @@ Responsibilities:
 - Store raw stdout and stderr.
 - Parse known provider usage blocks when present.
 - Track output volume over time.
+- Record chunk-level stdout/stderr offsets so reports can show a run timeline
+  and long silent periods.
 - Track file and git activity when available.
 
 Capture modes:
@@ -183,15 +185,19 @@ The HTML report should be the default shareable artifact:
 
 - Summary scorecard.
 - Timeline.
-- Cost and token breakdown.
+- Estimated output token breakdown.
+- Top waste patterns.
 - Repeated context table.
 - Tool call table.
-- Git diff summary.
+- File-level git diff summary.
 - Recommendations.
 - Raw event explorer.
 
 Markdown is useful for GitHub comments. JSON is useful for CI and future
 integrations.
+
+Share-safe reports redact local paths, command arguments, output previews, file
+paths, and evidence strings while preserving aggregate metrics.
 
 ## 6. Normalized Event Schema
 
@@ -243,6 +249,21 @@ Usage event:
     "cacheReadTokens": 40000,
     "cacheWriteTokens": 6000,
     "estimatedUsd": 0.84
+  }
+}
+```
+
+Stdout/stderr events include timeline data:
+
+```json
+{
+  "type": "stdout",
+  "data": {
+    "stream": "stdout",
+    "chunkIndex": 3,
+    "offsetMs": 1240,
+    "bytes": 812,
+    "preview": "redacted terminal output preview"
   }
 }
 ```
@@ -351,6 +372,16 @@ Suggested implementation:
 - Capture git before/after/diff.
 - Generate static HTML and JSON summary.
 - Estimate tokens from text when exact usage is unavailable.
+- Show top waste patterns, chunk timeline, long silence, repeated output, and
+  file-level diff metrics.
+- Generate share-safe reports for screenshots and public issues.
+
+### Milestone 1.5: Run Compare
+
+- Add `agent-cost compare <baseline-run> <candidate-run>`.
+- Generate `compare.json` and `compare.html`.
+- Show output, estimated token, duration, diff, repeated-pattern, and
+  waste-pattern deltas.
 
 ### Milestone 2: First Real Adapter
 

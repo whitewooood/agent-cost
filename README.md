@@ -23,7 +23,9 @@ This project should make that visible in one command:
 
 ```bash
 agent-cost run -- codex "fix the failing test"
-agent-cost report .agent-cost/runs/latest
+agent-cost report
+agent-cost report --share-safe
+agent-cost compare <baseline-run> <candidate-run>
 ```
 
 ## MVP Scope
@@ -33,12 +35,15 @@ agent-cost report .agent-cost/runs/latest
   git diff size, and provider token/cost metadata when available.
 - Normalize traces into one local JSONL event format.
 - Generate a local HTML report with:
-  - token and cost timeline
-  - top repeated context sources
-  - expensive tool phases
+  - timestamped stdout/stderr timeline
+  - top waste patterns
+  - file-level git diff summary
   - retry and loop detection
-  - before/after git diff summary
   - concrete optimization suggestions
+- Compare two runs to show whether changes reduced output, estimated tokens,
+  waste patterns, or time.
+- Generate a share-safe report that redacts local paths, command arguments, log
+  previews, file paths, and evidence strings.
 - Keep all source code, prompts, and traces local by default.
 
 ## Non-Goals For v0
@@ -65,6 +70,9 @@ npm run build
 node dist/cli.js doctor
 node dist/cli.js run -- node -e "console.log('hello from agent-cost')"
 node dist/cli.js report
+node dist/cli.js report --share-safe
+node dist/cli.js compare <baseline-run> <candidate-run>
 ```
 
-Generated runs are stored under `.agent-cost/runs/` and are ignored by git.
+Generated runs are stored under `.agent-cost/runs/`; generated comparisons are
+stored under `.agent-cost/compares/`. Both are ignored by git.

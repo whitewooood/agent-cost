@@ -15,6 +15,8 @@ AI 编程代理正在变成开发基础设施，但它们的成本结构仍然�
 ```bash
 agent-cost run -- codex "fix the failing test"
 agent-cost report
+agent-cost report --share-safe
+agent-cost compare <baseline-run> <candidate-run>
 ```
 
 ## MVP 范围
@@ -22,8 +24,10 @@ agent-cost report
 - 包装任意 agent 或命令并采集一次运行 trace。
 - 记录运行时长、退出码、stdout、stderr、事件 JSONL、git 前后状态和 diff。
 - 在无法拿到真实 token usage 时，用输出体积估算 token 规模。
-- 生成本地 HTML 和 JSON 报告。
-- 给出基于证据的浪费模式建议，例如重复输出、无 diff 大量输出、失败命令等。
+- 生成本地 HTML 和 JSON 报告，包括 stdout/stderr 时间线、文件级 diff 统计和 top waste patterns。
+- 支持 `agent-cost compare <baseline-run> <candidate-run>`，对比两次 run 的输出体积、估算 token、耗时、diff 和浪费模式变化。
+- 支持 `agent-cost report --share-safe`，隐藏本机路径、命令参数、日志预览、文件路径和证据文本。
+- 给出基于证据的浪费模式建议，例如重复输出、无 diff 大量输出、失败命令、长时间无输出等。
 - 默认所有数据只保存在本地。
 
 ## v0 非目标
@@ -49,7 +53,8 @@ npm run build
 node dist/cli.js doctor
 node dist/cli.js run -- node -e "console.log('hello from agent-cost')"
 node dist/cli.js report
+node dist/cli.js report --share-safe
+node dist/cli.js compare <baseline-run> <candidate-run>
 ```
 
-运行记录会生成在 `.agent-cost/runs/` 下，并且默认被 git 忽略。
-
+运行记录会生成在 `.agent-cost/runs/` 下；对比报告会生成在 `.agent-cost/compares/` 下。两者默认都被 git 忽略。

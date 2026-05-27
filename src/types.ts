@@ -50,6 +50,8 @@ export interface RunManifest {
     events: string;
     reportJson: string;
     reportHtml: string;
+    reportShareJson: string;
+    reportShareHtml: string;
   };
   gitBefore?: GitSnapshot;
   gitAfter?: GitSnapshot;
@@ -71,13 +73,46 @@ export interface RunSummary {
     outputBytes: number;
     estimatedOutputTokens: number;
     eventCount: number;
+    stdoutChunks: number;
+    stderrChunks: number;
+    firstOutputMs?: number;
+    lastOutputMs?: number;
+    longestSilenceMs: number;
     diffAddedLines: number;
     diffDeletedLines: number;
     changedFiles: number;
+    diffFiles: DiffFileStat[];
+    fileTypes: Array<{ extension: string; files: number; added: number; deleted: number }>;
     repeatedOutputLines: Array<{ text: string; count: number }>;
   };
+  timeline: TimelinePoint[];
+  wastePatterns: WastePattern[];
   recommendations: Recommendation[];
   paths: RunManifest["paths"];
+}
+
+export interface TimelinePoint {
+  ts: string;
+  offsetMs: number;
+  type: "stdout" | "stderr" | "run_started" | "run_finished";
+  bytes: number;
+  preview?: string;
+}
+
+export interface DiffFileStat {
+  path: string;
+  extension: string;
+  added: number;
+  deleted: number;
+}
+
+export interface WastePattern {
+  id: string;
+  severity: "info" | "warning" | "critical";
+  title: string;
+  metric: string;
+  impact: string;
+  evidence: string[];
 }
 
 export interface Recommendation {
@@ -89,3 +124,29 @@ export interface Recommendation {
   suggestedFix: string;
 }
 
+export interface RunDelta {
+  durationMs: number;
+  outputBytes: number;
+  estimatedOutputTokens: number;
+  changedFiles: number;
+  diffAddedLines: number;
+  diffDeletedLines: number;
+  repeatedPatterns: number;
+  wastePatterns: number;
+  longestSilenceMs: number;
+}
+
+export interface CompareSummary {
+  schemaVersion: 1;
+  createdAt: string;
+  baseline: RunSummary;
+  candidate: RunSummary;
+  delta: RunDelta;
+  improvements: string[];
+  regressions: string[];
+  paths: {
+    compareDir: string;
+    compareJson: string;
+    compareHtml: string;
+  };
+}

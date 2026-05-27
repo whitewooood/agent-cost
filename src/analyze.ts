@@ -1,6 +1,14 @@
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Recommendation, RunManifest, RunSummary, TraceEvent } from "./types.js";
+import type {
+  DiffFileStat,
+  Recommendation,
+  RunManifest,
+  RunSummary,
+  TimelinePoint,
+  TraceEvent,
+  WastePattern
+} from "./types.js";
 
 async function readText(path: string): Promise<string> {
   try {
@@ -35,22 +43,61 @@ function parseEvents(raw: string): TraceEvent[] {
     });
 }
 
-function diffStats(diff: string): { added: number; deleted: number; files: number } {
-  const files = new Set<string>();
+function extensionFor(path: string): string {
+  const name = path.split("/").at(-1) ?? path;
+  const index = name.lastIndexOf(".");
+  if (index <= 0) return "[none]";
+  return name.slice(index).toLowerCase();
+}
+
+function diffStats(diff: string): { added: number; deleted: number; files: DiffFileStat[] } {
+  const files = new Map<string, DiffFileStat>();
+  let currentFile: DiffFileStat | undefined;
   let added = 0;
   let deleted = 0;
 
   for (const line of diff.split("\n")) {
     if (line.startsWith("diff --git ")) {
-      files.add(line);
+      const match = /^diff --git a\/(.+?) b\/(.+)$/.exec(line);
+      const path = match?.[2] ?? line.replace("diff --git ", "");
+      currentFile = {
+        path,
+        extension: extensionFor(path),
+        added: 0,
+        deleted: 0
+      };
+      files.set(path, currentFile);
       continue;
     }
     if (line.startsWith("+++") || line.startsWith("---")) continue;
-    if (line.startsWith("+")) added += 1;
-    if (line.startsWith("-")) deleted += 1;
+    if (line.startsWith("+")) {
+      added += 1;
+      if (currentFile) currentFile.added += 1;
+    }
+    if (line.startsWith("-")) {
+      deleted += 1;
+      if (currentFile) currentFile.deleted += 1;
+    }
   }
 
-  return { added, deleted, files: files.size };
+  return { added, deleted, files: [...files.values()] };
+}
+
+function fileTypeStats(files: DiffFileStat[]): Array<{ extension: string; files: number; added: number; deleted: number }> {
+  const groups = new Map<string, { extension: string; files: number; added: number; deleted: number }>();
+  for (const file of files) {
+    const group = groups.get(file.extension) ?? {
+      extension: file.extension,
+      files: 0,
+      added: 0,
+      deleted: 0
+    };
+    group.files += 1;
+    group.added += file.added;
+    group.deleted += file.deleted;
+    groups.set(file.extension, group);
+  }
+  return [...groups.values()].sort((a, b) => b.added + b.deleted - (a.added + a.deleted));
 }
 
 function repeatedLines(text: string): Array<{ text: string; count: number }> {
@@ -67,7 +114,119 @@ function repeatedLines(text: string): Array<{ text: string; count: number }> {
     .map(([textValue, count]) => ({ text: textValue.slice(0, 240), count }));
 }
 
-function makeRecommendations(summary: Omit<RunSummary, "recommendations">): Recommendation[] {
+function numberFromEvent(event: TraceEvent, key: string): number | undefined {
+  const value = event.data[key];
+  return typeof value === "number" ? value : undefined;
+}
+
+function stringFromEvent(event: TraceEvent, key: string): string | undefined {
+  const value = event.data[key];
+  return typeof value === "string" ? value : undefined;
+}
+
+function timelineFromEvents(events: TraceEvent[], startedAt: string): TimelinePoint[] {
+  const start = Date.parse(startedAt);
+  return events
+    .filter((event) => event.type === "run_started" || event.type === "run_finished" || event.type === "stdout" || event.type === "stderr")
+    .map((event) => {
+      const offsetMs = numberFromEvent(event, "offsetMs") ?? Math.max(0, Date.parse(event.ts) - start);
+      return {
+        ts: event.ts,
+        offsetMs,
+        type: event.type as TimelinePoint["type"],
+        bytes: numberFromEvent(event, "bytes") ?? 0,
+        preview: stringFromEvent(event, "preview")
+      };
+    })
+    .sort((a, b) => a.offsetMs - b.offsetMs);
+}
+
+function longestSilenceMs(timeline: TimelinePoint[], durationMs: number): number {
+  const outputPoints = timeline.filter((point) => point.type === "stdout" || point.type === "stderr");
+  if (outputPoints.length === 0) return durationMs;
+  let longest = outputPoints[0]?.offsetMs ?? 0;
+  for (let index = 1; index < outputPoints.length; index += 1) {
+    longest = Math.max(longest, outputPoints[index].offsetMs - outputPoints[index - 1].offsetMs);
+  }
+  longest = Math.max(longest, durationMs - outputPoints.at(-1)!.offsetMs);
+  return longest;
+}
+
+function topWastePatterns(summary: Omit<RunSummary, "recommendations" | "wastePatterns">): WastePattern[] {
+  const patterns: WastePattern[] = [];
+  const hasDiff = summary.metrics.diffAddedLines + summary.metrics.diffDeletedLines > 0;
+
+  if (summary.exitCode && summary.exitCode !== 0) {
+    patterns.push({
+      id: "failed-run",
+      severity: "critical",
+      title: "Failed run",
+      metric: `exit ${summary.exitCode}`,
+      impact: "The wrapped command failed, so any agent work before this point may need to be repeated.",
+      evidence: ["manifest.exitCode"]
+    });
+  }
+
+  if (summary.metrics.repeatedOutputLines.length > 0) {
+    const top = summary.metrics.repeatedOutputLines[0];
+    patterns.push({
+      id: "repeated-output",
+      severity: "warning",
+      title: "Repeated output",
+      metric: `${top.count}x repeated line`,
+      impact: "Repeated terminal output often points to retry loops, unchanged failing commands, or overly verbose diagnostics.",
+      evidence: summary.metrics.repeatedOutputLines.map((line) => `${line.count}x ${line.text}`)
+    });
+  }
+
+  if (summary.metrics.outputBytes > 200_000 && !hasDiff) {
+    patterns.push({
+      id: "large-output-no-diff",
+      severity: "warning",
+      title: "Large output with no diff",
+      metric: `${summary.metrics.outputBytes.toLocaleString()} bytes`,
+      impact: "The run produced substantial output without changing tracked files.",
+      evidence: ["stdout.log", "stderr.log", "diff.patch"]
+    });
+  }
+
+  if (summary.metrics.stderrBytes > 0 && summary.metrics.stderrBytes / Math.max(summary.metrics.outputBytes, 1) > 0.5) {
+    patterns.push({
+      id: "stderr-heavy-run",
+      severity: "warning",
+      title: "stderr-heavy run",
+      metric: `${Math.round((summary.metrics.stderrBytes / summary.metrics.outputBytes) * 100)}% stderr`,
+      impact: "Most output came from stderr, which often means setup warnings, command errors, or noisy tooling dominated the run.",
+      evidence: ["stderr.log"]
+    });
+  }
+
+  if (summary.metrics.longestSilenceMs > 30_000) {
+    patterns.push({
+      id: "long-silence",
+      severity: "info",
+      title: "Long period without output",
+      metric: `${Math.round(summary.metrics.longestSilenceMs / 1000)}s silence`,
+      impact: "Long silent periods can hide slow tests, hanging commands, or model/tool waits.",
+      evidence: ["events.jsonl"]
+    });
+  }
+
+  if (!summary.metrics.changedFiles && summary.exitCode === 0) {
+    patterns.push({
+      id: "no-tracked-change",
+      severity: "info",
+      title: "No tracked code change",
+      metric: "0 changed files",
+      impact: "This is fine for research tasks, but suspicious for implementation tasks.",
+      evidence: ["git status", "diff.patch"]
+    });
+  }
+
+  return patterns.slice(0, 5);
+}
+
+function makeRecommendations(summary: Omit<RunSummary, "recommendations" | "wastePatterns">): Recommendation[] {
   const recs: Recommendation[] = [];
   const hasDiff = summary.metrics.diffAddedLines + summary.metrics.diffDeletedLines > 0;
 
@@ -131,6 +290,8 @@ function makeRecommendations(summary: Omit<RunSummary, "recommendations">): Reco
 
 export async function analyzeRun(runDir: string): Promise<RunSummary> {
   const manifest = JSON.parse(await readFile(join(runDir, "manifest.json"), "utf8")) as RunManifest;
+  manifest.paths.reportShareJson ??= join(runDir, "report.share.json");
+  manifest.paths.reportShareHtml ??= join(runDir, "report.share.html");
   const [stdout, stderr, diff, eventsRaw] = await Promise.all([
     readText(manifest.paths.stdoutLog),
     readText(manifest.paths.stderrLog),
@@ -142,15 +303,17 @@ export async function analyzeRun(runDir: string): Promise<RunSummary> {
   const stats = diffStats(diff);
   const stdoutBytes = await fileSize(manifest.paths.stdoutLog);
   const stderrBytes = await fileSize(manifest.paths.stderrLog);
+  const timeline = timelineFromEvents(events, manifest.startedAt);
+  const durationMs = manifest.durationMs ?? 0;
 
-  const baseSummary: Omit<RunSummary, "recommendations"> = {
+  const baseSummary: Omit<RunSummary, "recommendations" | "wastePatterns"> = {
     runId: manifest.runId,
     cwd: manifest.cwd,
     command: manifest.command,
     agentHint: manifest.agentHint,
     startedAt: manifest.startedAt,
     finishedAt: manifest.finishedAt,
-    durationMs: manifest.durationMs ?? 0,
+    durationMs,
     exitCode: manifest.exitCode,
     signal: manifest.signal,
     metrics: {
@@ -159,20 +322,29 @@ export async function analyzeRun(runDir: string): Promise<RunSummary> {
       outputBytes: stdoutBytes + stderrBytes,
       estimatedOutputTokens: estimateTokens(stdout + stderr),
       eventCount: events.length,
+      stdoutChunks: events.filter((event) => event.type === "stdout").length,
+      stderrChunks: events.filter((event) => event.type === "stderr").length,
+      firstOutputMs: timeline.find((point) => point.type === "stdout" || point.type === "stderr")?.offsetMs,
+      lastOutputMs: timeline.filter((point) => point.type === "stdout" || point.type === "stderr").at(-1)?.offsetMs,
+      longestSilenceMs: longestSilenceMs(timeline, durationMs),
       diffAddedLines: stats.added,
       diffDeletedLines: stats.deleted,
-      changedFiles: stats.files,
+      changedFiles: stats.files.length,
+      diffFiles: stats.files,
+      fileTypes: fileTypeStats(stats.files),
       repeatedOutputLines: repeatedLines(`${stdout}\n${stderr}`)
     },
+    timeline,
     paths: manifest.paths
   };
 
+  const wastePatterns = topWastePatterns(baseSummary);
   const summary: RunSummary = {
     ...baseSummary,
+    wastePatterns,
     recommendations: makeRecommendations(baseSummary)
   };
 
   await writeFile(manifest.paths.reportJson, JSON.stringify(summary, null, 2), "utf8");
   return summary;
 }
-

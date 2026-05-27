@@ -1,5 +1,9 @@
 import { writeFile } from "node:fs/promises";
-import type { Recommendation, RunSummary } from "./types.js";
+import type { Recommendation, RunSummary, TimelinePoint } from "./types.js";
+
+export interface ReportOptions {
+  shareSafe?: boolean;
+}
 
 function escapeHtml(input: string): string {
   return input
@@ -27,8 +31,66 @@ function severityClass(recommendation: Recommendation): string {
   return `rec rec-${recommendation.severity}`;
 }
 
-export function renderHtmlReport(summary: RunSummary): string {
+function safePath(label: string): string {
+  return `[local ${label}]`;
+}
+
+export function makeShareSafeSummary(summary: RunSummary): RunSummary {
+  return {
+    ...summary,
+    cwd: "[redacted cwd]",
+    command: [summary.command[0] ?? "[command]", "[args redacted]"],
+    timeline: summary.timeline.map((point) => ({
+      ...point,
+      preview: point.preview ? "[redacted output preview]" : undefined
+    })),
+    metrics: {
+      ...summary.metrics,
+      repeatedOutputLines: summary.metrics.repeatedOutputLines.map((line) => ({
+        count: line.count,
+        text: "[redacted repeated output]"
+      })),
+      diffFiles: summary.metrics.diffFiles.map((file) => ({
+        ...file,
+        path: "[redacted file path]"
+      }))
+    },
+    wastePatterns: summary.wastePatterns.map((pattern) => ({
+      ...pattern,
+      evidence: pattern.evidence.map(() => "[redacted evidence]")
+    })),
+    recommendations: summary.recommendations.map((rec) => ({
+      ...rec,
+      evidence: rec.evidence.map(() => "[redacted evidence]")
+    })),
+    paths: {
+      runDir: safePath("run directory"),
+      stdoutLog: safePath("stdout log"),
+      stderrLog: safePath("stderr log"),
+      events: safePath("events"),
+      reportJson: safePath("report json"),
+      reportHtml: safePath("report html"),
+      reportShareJson: safePath("share json"),
+      reportShareHtml: safePath("share html")
+    }
+  };
+}
+
+function timelineRows(points: TimelinePoint[]): string {
+  return points
+    .filter((point) => point.type === "stdout" || point.type === "stderr")
+    .slice(0, 24)
+    .map(
+      (point) =>
+        `<tr><td>${escapeHtml(formatMs(point.offsetMs))}</td><td>${escapeHtml(point.type)}</td><td>${point.bytes}</td><td><code>${escapeHtml(point.preview ?? "")}</code></td></tr>`
+    )
+    .join("");
+}
+
+export function renderHtmlReport(inputSummary: RunSummary, options: ReportOptions = {}): string {
+  const summary = options.shareSafe ? makeShareSafeSummary(inputSummary) : inputSummary;
   const command = summary.command.map((part) => JSON.stringify(part)).join(" ");
+  const modeLabel = options.shareSafe ? "Share-safe report" : "Full local report";
   const recs = summary.recommendations
     .map(
       (rec) => `
@@ -51,6 +113,20 @@ export function renderHtmlReport(summary: RunSummary): string {
   const repeatedRows = summary.metrics.repeatedOutputLines
     .map((line) => `<tr><td>${line.count}</td><td><code>${escapeHtml(line.text)}</code></td></tr>`)
     .join("");
+  const wasteRows = summary.wastePatterns
+    .map(
+      (pattern) =>
+        `<tr><td>${escapeHtml(pattern.severity)}</td><td>${escapeHtml(pattern.title)}</td><td>${escapeHtml(pattern.metric)}</td><td>${escapeHtml(pattern.impact)}</td></tr>`
+    )
+    .join("");
+  const fileRows = summary.metrics.diffFiles
+    .slice(0, 20)
+    .map((file) => `<tr><td><code>${escapeHtml(file.path)}</code></td><td>${escapeHtml(file.extension)}</td><td>+${file.added}</td><td>-${file.deleted}</td></tr>`)
+    .join("");
+  const typeRows = summary.metrics.fileTypes
+    .map((type) => `<tr><td><code>${escapeHtml(type.extension)}</code></td><td>${type.files}</td><td>+${type.added}</td><td>-${type.deleted}</td></tr>`)
+    .join("");
+  const streamRows = timelineRows(summary.timeline);
 
   return `<!doctype html>
 <html lang="en">
@@ -133,6 +209,17 @@ export function renderHtmlReport(summary: RunSummary): string {
       display: block;
       font-size: 24px;
     }
+    .badge {
+      display: inline-flex;
+      width: fit-content;
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
     .rec {
       margin-bottom: 10px;
       border-left: 4px solid var(--info);
@@ -187,6 +274,7 @@ export function renderHtmlReport(summary: RunSummary): string {
   <main>
     <header>
       <p class="muted">Agent Cost Profiler</p>
+      <span class="badge">${escapeHtml(modeLabel)}</span>
       <h1>${escapeHtml(summary.runId)}</h1>
       <div class="command"><code>${escapeHtml(command)}</code></div>
       <p class="muted">cwd: <code>${escapeHtml(summary.cwd)}</code> · agent: <code>${escapeHtml(summary.agentHint)}</code></p>
@@ -197,20 +285,50 @@ export function renderHtmlReport(summary: RunSummary): string {
       <div class="metric"><span>Exit</span><strong>${summary.exitCode ?? "signal"}</strong></div>
       <div class="metric"><span>Output</span><strong>${escapeHtml(formatBytes(summary.metrics.outputBytes))}</strong></div>
       <div class="metric"><span>Est. Output Tokens</span><strong>${summary.metrics.estimatedOutputTokens.toLocaleString()}</strong></div>
+      <div class="metric"><span>Longest Silence</span><strong>${escapeHtml(formatMs(summary.metrics.longestSilenceMs))}</strong></div>
+      <div class="metric"><span>Output Chunks</span><strong>${summary.metrics.stdoutChunks + summary.metrics.stderrChunks}</strong></div>
       <div class="metric"><span>Changed Files</span><strong>${summary.metrics.changedFiles}</strong></div>
       <div class="metric"><span>Diff Added</span><strong>+${summary.metrics.diffAddedLines}</strong></div>
       <div class="metric"><span>Diff Deleted</span><strong>-${summary.metrics.diffDeletedLines}</strong></div>
       <div class="metric"><span>Events</span><strong>${summary.metrics.eventCount}</strong></div>
     </section>
 
+    <h2>Top Waste Patterns</h2>
+    ${
+      wasteRows
+        ? `<table><thead><tr><th>Severity</th><th>Pattern</th><th>Metric</th><th>Impact</th></tr></thead><tbody>${wasteRows}</tbody></table>`
+        : '<section class="panel"><p>No obvious waste patterns detected in this run.</p></section>'
+    }
+
     <h2>Recommendations</h2>
     ${recs || '<section class="panel"><p>No obvious waste patterns detected in this run.</p></section>'}
+
+    <h2>Timeline</h2>
+    ${
+      streamRows
+        ? `<table><thead><tr><th>Offset</th><th>Stream</th><th>Bytes</th><th>Preview</th></tr></thead><tbody>${streamRows}</tbody></table>`
+        : '<section class="panel"><p>No stdout/stderr chunks were captured.</p></section>'
+    }
 
     <h2>Repeated Output</h2>
     ${
       repeatedRows
         ? `<table><thead><tr><th>Count</th><th>Line</th></tr></thead><tbody>${repeatedRows}</tbody></table>`
         : '<section class="panel"><p>No repeated long output lines detected.</p></section>'
+    }
+
+    <h2>Diff Files</h2>
+    ${
+      fileRows
+        ? `<table><thead><tr><th>Path</th><th>Type</th><th>Added</th><th>Deleted</th></tr></thead><tbody>${fileRows}</tbody></table>`
+        : '<section class="panel"><p>No tracked diff was detected.</p></section>'
+    }
+
+    <h2>File Types</h2>
+    ${
+      typeRows
+        ? `<table><thead><tr><th>Extension</th><th>Files</th><th>Added</th><th>Deleted</th></tr></thead><tbody>${typeRows}</tbody></table>`
+        : '<section class="panel"><p>No file type changes were detected.</p></section>'
     }
 
     <h2>Artifacts</h2>
@@ -227,7 +345,11 @@ export function renderHtmlReport(summary: RunSummary): string {
 </html>`;
 }
 
-export async function writeHtmlReport(summary: RunSummary): Promise<void> {
-  await writeFile(summary.paths.reportHtml, renderHtmlReport(summary), "utf8");
+export async function writeHtmlReport(summary: RunSummary, options: ReportOptions = {}): Promise<void> {
+  const reportPath = options.shareSafe ? summary.paths.reportShareHtml : summary.paths.reportHtml;
+  await writeFile(reportPath, renderHtmlReport(summary, options), "utf8");
 }
 
+export async function writeShareSafeJson(summary: RunSummary): Promise<void> {
+  await writeFile(summary.paths.reportShareJson, JSON.stringify(makeShareSafeSummary(summary), null, 2), "utf8");
+}

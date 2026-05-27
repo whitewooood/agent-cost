@@ -38,7 +38,9 @@ export async function runCommand(command: string[], cwd = process.cwd()): Promis
     stderrLog: join(runDir, "stderr.log"),
     events: join(runDir, "events.jsonl"),
     reportJson: join(runDir, "report.json"),
-    reportHtml: join(runDir, "report.html")
+    reportHtml: join(runDir, "report.html"),
+    reportShareJson: join(runDir, "report.share.json"),
+    reportShareHtml: join(runDir, "report.share.html")
   };
   await mkdir(runDir, { recursive: true });
 
@@ -71,6 +73,7 @@ export async function runCommand(command: string[], cwd = process.cwd()): Promis
   const stdoutLog = createWriteStream(paths.stdoutLog, { flags: "a" });
   const stderrLog = createWriteStream(paths.stderrLog, { flags: "a" });
   const pendingWrites: Array<Promise<unknown>> = [];
+  let chunkIndex = 0;
 
   const child = spawn(command[0], command.slice(1), {
     cwd,
@@ -81,10 +84,14 @@ export async function runCommand(command: string[], cwd = process.cwd()): Promis
   child.stdout?.on("data", (buffer: Buffer) => {
     const raw = buffer.toString("utf8");
     const redacted = redactText(raw);
+    chunkIndex += 1;
     process.stdout.write(raw);
     pendingWrites.push(streamWrite(stdoutLog, redacted));
     pendingWrites.push(
       eventWriter.write("stdout", {
+        stream: "stdout",
+        chunkIndex,
+        offsetMs: Date.now() - startedAt.getTime(),
         bytes: Buffer.byteLength(raw),
         preview: redacted.slice(0, 2000)
       })
@@ -94,10 +101,14 @@ export async function runCommand(command: string[], cwd = process.cwd()): Promis
   child.stderr?.on("data", (buffer: Buffer) => {
     const raw = buffer.toString("utf8");
     const redacted = redactText(raw);
+    chunkIndex += 1;
     process.stderr.write(raw);
     pendingWrites.push(streamWrite(stderrLog, redacted));
     pendingWrites.push(
       eventWriter.write("stderr", {
+        stream: "stderr",
+        chunkIndex,
+        offsetMs: Date.now() - startedAt.getTime(),
         bytes: Buffer.byteLength(raw),
         preview: redacted.slice(0, 2000)
       })

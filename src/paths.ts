@@ -9,6 +9,10 @@ export function runsDir(cwd: string): string {
   return join(agentCostDir(cwd), "runs");
 }
 
+export function comparesDir(cwd: string): string {
+  return join(agentCostDir(cwd), "compares");
+}
+
 export function slugify(input: string): string {
   const slug = input
     .toLowerCase()
@@ -33,6 +37,14 @@ export async function writeLatestRun(cwd: string, runId: string, runDir: string)
     JSON.stringify({ runId, runDir: resolve(runDir), updatedAt: new Date().toISOString() }, null, 2),
     "utf8"
   );
+}
+
+export async function createCompareDir(cwd: string, baselineRunId: string, candidateRunId: string): Promise<{ compareId: string; compareDir: string }> {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const compareId = `${stamp}-${slugify(baselineRunId)}-vs-${slugify(candidateRunId)}`.slice(0, 160);
+  const compareDir = join(comparesDir(cwd), compareId);
+  await mkdir(compareDir, { recursive: true });
+  return { compareId, compareDir };
 }
 
 export async function resolveRunDir(cwd: string, runArg?: string): Promise<string> {
