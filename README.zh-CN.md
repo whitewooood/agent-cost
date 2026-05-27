@@ -3,7 +3,7 @@
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/whitewooood/agent-cost/actions/workflows/ci.yml/badge.svg)](https://github.com/whitewooood/agent-cost/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/agent-cost.svg)](https://www.npmjs.com/package/agent-cost)
+[![npm version](https://img.shields.io/npm/v/@whitewoood/agent-cost.svg)](https://www.npmjs.com/package/@whitewoood/agent-cost)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Agent Cost Profiler 是一个本地优先的 AI 编程代理 token、context 和 tool-call 分析工具。
@@ -40,9 +40,9 @@ node dist/cli.js doctor
 npm 发布后的目标用法：
 
 ```bash
-npx agent-cost doctor
-npx agent-cost run -- npm test
-npx agent-cost report
+npx @whitewoood/agent-cost doctor
+npx @whitewoood/agent-cost run -- npm test
+npx @whitewoood/agent-cost report
 ```
 
 ## 它能看到什么

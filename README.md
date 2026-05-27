@@ -3,7 +3,7 @@
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/whitewooood/agent-cost/actions/workflows/ci.yml/badge.svg)](https://github.com/whitewooood/agent-cost/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/agent-cost.svg)](https://www.npmjs.com/package/agent-cost)
+[![npm version](https://img.shields.io/npm/v/@whitewoood/agent-cost.svg)](https://www.npmjs.com/package/@whitewoood/agent-cost)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Local-first token, context, and tool-call profiler for AI coding agents.
@@ -43,9 +43,9 @@ node dist/cli.js doctor
 After npm publication, the intended usage is:
 
 ```bash
-npx agent-cost doctor
-npx agent-cost run -- npm test
-npx agent-cost report
+npx @whitewoood/agent-cost doctor
+npx @whitewoood/agent-cost run -- npm test
+npx @whitewoood/agent-cost report
 ```
 
 ## What It Shows

@@ -7,7 +7,7 @@ This checklist is for the first public release.
 - Version: `0.1.0`
 - Tag: `v0.1.0`
 - Date: `2026-05-27`
-- Package name: `agent-cost`
+- Package name: `@whitewoood/agent-cost`
 
 ## Local Gate
 
@@ -60,7 +60,7 @@ Then run the local gate again before publishing.
 The package name should be checked immediately before publishing:
 
 ```bash
-npm view agent-cost name version description --json
+npm view @whitewoood/agent-cost name version description --json
 ```
 
 If it still returns 404, log in and publish:
@@ -71,6 +71,10 @@ npm whoami
 npm publish --dry-run --registry https://registry.npmjs.org/
 npm publish --access public --registry https://registry.npmjs.org/
 ```
+
+The package is scoped because npm blocks the unscoped `agent-cost` name as too
+similar to an existing package named `agentcost`. The installed binary remains
+`agent-cost`.
 
 ## Release Notes
 

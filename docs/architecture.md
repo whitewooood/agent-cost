@@ -475,8 +475,8 @@ before deep agent integrations exist.
 The first public release should support:
 
 ```bash
-npx agent-cost run -- codex "fix the failing test"
-npx agent-cost report
+npx @whitewoood/agent-cost run -- codex "fix the failing test"
+npx @whitewoood/agent-cost report
 ```
 
 If that flow produces a compelling screenshot, the project has enough shape to

@@ -7,7 +7,7 @@
 - Version: `0.1.0`
 - Tag: `v0.1.0`
 - Date: `2026-05-27`
-- Package name: `agent-cost`
+- Package name: `@whitewoood/agent-cost`
 
 ## 本地发布门禁
 
@@ -60,7 +60,7 @@ git push origin v0.1.0
 发布前需要重新检查包名：
 
 ```bash
-npm view agent-cost name version description --json
+npm view @whitewoood/agent-cost name version description --json
 ```
 
 如果仍然返回 404，登录并发布：
@@ -71,6 +71,9 @@ npm whoami
 npm publish --dry-run --registry https://registry.npmjs.org/
 npm publish --access public --registry https://registry.npmjs.org/
 ```
+
+使用 scoped package 是因为 npm 拦截了未 scoped 的 `agent-cost`，认为它和已有包
+`agentcost` 过于相似。安装后的 binary 仍然叫 `agent-cost`。
 
 ## Release Notes
 
