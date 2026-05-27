@@ -1,20 +1,17 @@
 import { createWriteStream } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { spawn } from "node:child_process";
+import { resolveAdapter } from "./adapters/index.js";
+import { toSelection } from "./adapters/types.js";
 import { EventWriter } from "./events.js";
 import { getGitDiff, snapshotGit } from "./git.js";
 import { createRunDir, writeLatestRun } from "./paths.js";
 import { redactText } from "./redaction.js";
 import type { RunManifest } from "./types.js";
 
-function detectAgentHint(command: string[]): string {
-  const executable = basename(command[0] ?? "").toLowerCase();
-  if (executable.includes("codex")) return "codex";
-  if (executable.includes("claude")) return "claude-code";
-  if (executable.includes("opencode")) return "opencode";
-  if (executable.includes("cursor")) return "cursor";
-  return "generic";
+export interface RunOptions {
+  adapterId?: string;
 }
 
 function streamWrite(stream: NodeJS.WritableStream, chunk: string): Promise<void> {
@@ -26,7 +23,7 @@ function streamWrite(stream: NodeJS.WritableStream, chunk: string): Promise<void
   });
 }
 
-export async function runCommand(command: string[], cwd = process.cwd()): Promise<number | null> {
+export async function runCommand(command: string[], cwd = process.cwd(), options: RunOptions = {}): Promise<number | null> {
   if (command.length === 0) {
     throw new Error("Missing command. Usage: agent-cost run -- <command>");
   }
@@ -44,8 +41,10 @@ export async function runCommand(command: string[], cwd = process.cwd()): Promis
   };
   await mkdir(runDir, { recursive: true });
 
-  const agentHint = detectAgentHint(command);
-  const eventWriter = new EventWriter(runId, paths.events, agentHint);
+  const adapterResolution = resolveAdapter({ command, cwd }, options.adapterId ?? "auto");
+  const adapterSelection = toSelection(adapterResolution);
+  const agentHint = adapterSelection.selected;
+  const eventWriter = new EventWriter(runId, paths.events, adapterSelection.selected);
   await eventWriter.init();
 
   const startedAt = new Date();
@@ -58,6 +57,7 @@ export async function runCommand(command: string[], cwd = process.cwd()): Promis
     cwd,
     command,
     agentHint,
+    adapter: adapterSelection,
     paths,
     gitBefore
   };
@@ -69,8 +69,21 @@ export async function runCommand(command: string[], cwd = process.cwd()): Promis
     command,
     cwd,
     agentHint,
+    adapter: adapterSelection,
     git: gitBefore
   });
+  if (adapterSelection.fallbackReason) {
+    await eventWriter.write("warning", { message: adapterSelection.fallbackReason });
+  }
+  const adapterStart = adapterResolution.adapter.onRunStart?.({ command, cwd });
+  if (adapterStart) {
+    for (const event of adapterStart.events) {
+      await eventWriter.write(event.type, event.data, event.phase);
+    }
+    for (const warning of adapterStart.warnings) {
+      await eventWriter.write("warning", { message: warning });
+    }
+  }
 
   const stdoutLog = createWriteStream(paths.stdoutLog, { flags: "a" });
   const stderrLog = createWriteStream(paths.stderrLog, { flags: "a" });

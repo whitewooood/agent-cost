@@ -41,6 +41,7 @@ export interface RunManifest {
   cwd: string;
   command: string[];
   agentHint: string;
+  adapter: AdapterSelection;
   exitCode?: number | null;
   signal?: NodeJS.Signals | null;
   paths: {
@@ -57,6 +58,23 @@ export interface RunManifest {
   gitAfter?: GitSnapshot;
 }
 
+export type AdapterCapabilityStatus = "exact" | "estimated" | "not-supported" | "planned";
+
+export interface AdapterCapability {
+  id: string;
+  label: string;
+  status: AdapterCapabilityStatus;
+  detail: string;
+}
+
+export interface AdapterSelection {
+  requested: string;
+  selected: string;
+  displayName: string;
+  fallbackReason?: string;
+  capabilities: AdapterCapability[];
+}
+
 export interface RunSummary {
   runId: string;
   cwd: string;
@@ -67,6 +85,7 @@ export interface RunSummary {
   durationMs: number;
   exitCode?: number | null;
   signal?: NodeJS.Signals | null;
+  adapter: AdapterSelection;
   metrics: {
     stdoutBytes: number;
     stderrBytes: number;
@@ -84,11 +103,57 @@ export interface RunSummary {
     diffFiles: DiffFileStat[];
     fileTypes: Array<{ extension: string; files: number; added: number; deleted: number }>;
     repeatedOutputLines: Array<{ text: string; count: number }>;
+    toolCalls: number;
+    modelUsageEvents: number;
+    warnings: number;
   };
   timeline: TimelinePoint[];
+  toolCalls: ToolCallSummary[];
+  modelUsage: ModelUsageSummary[];
+  phases: PhaseSummary[];
+  warnings: WarningSummary[];
   wastePatterns: WastePattern[];
   recommendations: Recommendation[];
   paths: RunManifest["paths"];
+}
+
+export interface ToolCallSummary {
+  id: string;
+  ts: string;
+  tool: string;
+  command?: string;
+  durationMs?: number;
+  exitCode?: number;
+  source: string;
+}
+
+export interface ModelUsageSummary {
+  id: string;
+  ts: string;
+  provider?: string;
+  model?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  cachedInputTokens?: number;
+  reasoningOutputTokens?: number;
+  totalTokens?: number;
+  estimatedUsd?: number;
+  source: string;
+}
+
+export interface PhaseSummary {
+  id: string;
+  ts: string;
+  name: string;
+  type: "started" | "finished";
+  source: string;
+}
+
+export interface WarningSummary {
+  id: string;
+  ts: string;
+  message: string;
+  source: string;
 }
 
 export interface TimelinePoint {

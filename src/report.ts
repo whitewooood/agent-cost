@@ -277,7 +277,7 @@ export function renderHtmlReport(inputSummary: RunSummary, options: ReportOption
       <span class="badge">${escapeHtml(modeLabel)}</span>
       <h1>${escapeHtml(summary.runId)}</h1>
       <div class="command"><code>${escapeHtml(command)}</code></div>
-      <p class="muted">cwd: <code>${escapeHtml(summary.cwd)}</code> · agent: <code>${escapeHtml(summary.agentHint)}</code></p>
+      <p class="muted">cwd: <code>${escapeHtml(summary.cwd)}</code> · adapter: <code>${escapeHtml(summary.adapter.selected)}</code>${summary.adapter.fallbackReason ? ` · fallback: ${escapeHtml(summary.adapter.fallbackReason)}` : ""}</p>
     </header>
 
     <section class="grid" aria-label="Run metrics">
@@ -291,6 +291,9 @@ export function renderHtmlReport(inputSummary: RunSummary, options: ReportOption
       <div class="metric"><span>Diff Added</span><strong>+${summary.metrics.diffAddedLines}</strong></div>
       <div class="metric"><span>Diff Deleted</span><strong>-${summary.metrics.diffDeletedLines}</strong></div>
       <div class="metric"><span>Events</span><strong>${summary.metrics.eventCount}</strong></div>
+      <div class="metric"><span>Tool Calls</span><strong>${summary.metrics.toolCalls}</strong></div>
+      <div class="metric"><span>Model Usage</span><strong>${summary.metrics.modelUsageEvents}</strong></div>
+      <div class="metric"><span>Warnings</span><strong>${summary.metrics.warnings}</strong></div>
     </section>
 
     <h2>Top Waste Patterns</h2>

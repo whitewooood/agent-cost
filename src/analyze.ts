@@ -7,6 +7,10 @@ import type {
   RunSummary,
   TimelinePoint,
   TraceEvent,
+  ToolCallSummary,
+  ModelUsageSummary,
+  PhaseSummary,
+  WarningSummary,
   WastePattern
 } from "./types.js";
 
@@ -122,6 +126,61 @@ function numberFromEvent(event: TraceEvent, key: string): number | undefined {
 function stringFromEvent(event: TraceEvent, key: string): string | undefined {
   const value = event.data[key];
   return typeof value === "string" ? value : undefined;
+}
+
+function toolCallsFromEvents(events: TraceEvent[]): ToolCallSummary[] {
+  return events
+    .filter((event) => event.type === "tool_call" || event.type === "tool_result")
+    .map((event) => ({
+      id: event.id,
+      ts: event.ts,
+      tool: stringFromEvent(event, "tool") ?? stringFromEvent(event, "name") ?? event.type,
+      command: stringFromEvent(event, "command"),
+      durationMs: numberFromEvent(event, "durationMs"),
+      exitCode: numberFromEvent(event, "exitCode"),
+      source: event.source
+    }));
+}
+
+function modelUsageFromEvents(events: TraceEvent[]): ModelUsageSummary[] {
+  return events
+    .filter((event) => event.type === "model_usage")
+    .map((event) => ({
+      id: event.id,
+      ts: event.ts,
+      provider: stringFromEvent(event, "provider"),
+      model: stringFromEvent(event, "model"),
+      inputTokens: numberFromEvent(event, "inputTokens"),
+      outputTokens: numberFromEvent(event, "outputTokens"),
+      cachedInputTokens: numberFromEvent(event, "cachedInputTokens") ?? numberFromEvent(event, "cacheReadTokens"),
+      reasoningOutputTokens: numberFromEvent(event, "reasoningOutputTokens"),
+      totalTokens: numberFromEvent(event, "totalTokens"),
+      estimatedUsd: numberFromEvent(event, "estimatedUsd"),
+      source: event.source
+    }));
+}
+
+function phasesFromEvents(events: TraceEvent[]): PhaseSummary[] {
+  return events
+    .filter((event) => event.type === "phase_started" || event.type === "phase_finished")
+    .map((event) => ({
+      id: event.id,
+      ts: event.ts,
+      name: stringFromEvent(event, "name") ?? event.phase ?? "unknown",
+      type: event.type === "phase_started" ? "started" : "finished",
+      source: event.source
+    }));
+}
+
+function warningsFromEvents(events: TraceEvent[]): WarningSummary[] {
+  return events
+    .filter((event) => event.type === "warning")
+    .map((event) => ({
+      id: event.id,
+      ts: event.ts,
+      message: stringFromEvent(event, "message") ?? "Adapter warning",
+      source: event.source
+    }));
 }
 
 function timelineFromEvents(events: TraceEvent[], startedAt: string): TimelinePoint[] {
@@ -300,6 +359,10 @@ export async function analyzeRun(runDir: string): Promise<RunSummary> {
   ]);
 
   const events = parseEvents(eventsRaw);
+  const toolCalls = toolCallsFromEvents(events);
+  const modelUsage = modelUsageFromEvents(events);
+  const phases = phasesFromEvents(events);
+  const warnings = warningsFromEvents(events);
   const stats = diffStats(diff);
   const stdoutBytes = await fileSize(manifest.paths.stdoutLog);
   const stderrBytes = await fileSize(manifest.paths.stderrLog);
@@ -311,6 +374,12 @@ export async function analyzeRun(runDir: string): Promise<RunSummary> {
     cwd: manifest.cwd,
     command: manifest.command,
     agentHint: manifest.agentHint,
+    adapter: manifest.adapter ?? {
+      requested: manifest.agentHint ?? "generic",
+      selected: manifest.agentHint ?? "generic",
+      displayName: manifest.agentHint ?? "Generic CLI",
+      capabilities: []
+    },
     startedAt: manifest.startedAt,
     finishedAt: manifest.finishedAt,
     durationMs,
@@ -332,9 +401,16 @@ export async function analyzeRun(runDir: string): Promise<RunSummary> {
       changedFiles: stats.files.length,
       diffFiles: stats.files,
       fileTypes: fileTypeStats(stats.files),
-      repeatedOutputLines: repeatedLines(`${stdout}\n${stderr}`)
+      repeatedOutputLines: repeatedLines(`${stdout}\n${stderr}`),
+      toolCalls: toolCalls.length,
+      modelUsageEvents: modelUsage.length,
+      warnings: warnings.length
     },
     timeline,
+    toolCalls,
+    modelUsage,
+    phases,
+    warnings,
     paths: manifest.paths
   };
 

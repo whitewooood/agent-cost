@@ -2,6 +2,7 @@
 import { access, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { analyzeRun } from "./analyze.js";
+import { listAdapters } from "./adapters/index.js";
 import { compareRuns } from "./compare.js";
 import { comparesDir, runsDir, resolveRunDir } from "./paths.js";
 import { writeHtmlReport, writeShareSafeJson } from "./report.js";
@@ -11,26 +12,43 @@ function printHelp(): void {
   console.log(`agent-cost
 
 Usage:
-  agent-cost run -- <command>
+  agent-cost run [--adapter <id>] -- <command>
   agent-cost report [--share-safe] [run-dir]
   agent-cost compare <baseline-run> <candidate-run>
+  agent-cost adapters
   agent-cost doctor
+  agent-cost doctor --adapters
   agent-cost clean
 
 Examples:
   agent-cost run -- npm test
+  agent-cost run --adapter codex -- codex "fix this bug"
   agent-cost report
   agent-cost report --share-safe
   agent-cost compare .agent-cost/runs/run-a .agent-cost/runs/run-b
 `);
 }
 
-function parseRunCommand(args: string[]): string[] {
+function parseRunArgs(args: string[]): { command: string[]; adapterId?: string } {
   const separator = args.indexOf("--");
   if (separator === -1) {
     throw new Error("Missing `--`. Usage: agent-cost run -- <command>");
   }
-  return args.slice(separator + 1);
+  let adapterId: string | undefined;
+  for (let index = 0; index < separator; index += 1) {
+    const arg = args[index];
+    if (arg === "--adapter") {
+      adapterId = args[index + 1];
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith("--adapter=")) {
+      adapterId = arg.slice("--adapter=".length);
+      continue;
+    }
+    throw new Error(`Unknown run option: ${arg}`);
+  }
+  return { command: args.slice(separator + 1), adapterId };
 }
 
 function parseReportArgs(args: string[]): { shareSafe: boolean; runArg?: string } {
@@ -65,7 +83,17 @@ async function compare(args: string[]): Promise<void> {
   console.log(`agent-cost: wrote ${summary.paths.compareHtml}`);
 }
 
-async function doctor(): Promise<void> {
+function printAdapters(): void {
+  for (const adapter of listAdapters()) {
+    console.log(`${adapter.id} (${adapter.stability}) - ${adapter.displayName}`);
+    console.log(`  ${adapter.description}`);
+    for (const capability of adapter.capabilities) {
+      console.log(`  - ${capability.id}: ${capability.status} - ${capability.detail}`);
+    }
+  }
+}
+
+async function doctor(args: string[] = []): Promise<void> {
   console.log("agent-cost doctor");
   console.log(`node: ${process.version}`);
   console.log(`cwd: ${process.cwd()}`);
@@ -74,6 +102,11 @@ async function doctor(): Promise<void> {
     console.log("storage: .agent-cost exists");
   } catch {
     console.log("storage: .agent-cost not found yet");
+  }
+  if (args.includes("--adapters")) {
+    console.log("");
+    console.log("adapters:");
+    printAdapters();
   }
 }
 
@@ -91,7 +124,8 @@ async function main(): Promise<void> {
   try {
     switch (command) {
       case "run": {
-        const exitCode = await runCommand(parseRunCommand(args));
+        const parsed = parseRunArgs(args);
+        const exitCode = await runCommand(parsed.command, process.cwd(), { adapterId: parsed.adapterId });
         process.exitCode = exitCode ?? 1;
         return;
       }
@@ -101,8 +135,11 @@ async function main(): Promise<void> {
       case "compare":
         await compare(args);
         return;
+      case "adapters":
+        printAdapters();
+        return;
       case "doctor":
-        await doctor();
+        await doctor(args);
         return;
       case "clean":
         await clean();

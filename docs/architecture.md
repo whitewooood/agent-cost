@@ -68,9 +68,12 @@ Initial commands:
 
 ```bash
 agent-cost run -- <agent command>
+agent-cost run --adapter <id> -- <agent command>
 agent-cost report [--share-safe] [run-id]
 agent-cost compare <baseline-run> <candidate-run>
+agent-cost adapters
 agent-cost doctor
+agent-cost doctor --adapters
 agent-cost clean
 ```
 
@@ -122,13 +125,19 @@ Initial adapter strategy:
 
 - `generic`: works for any command by capturing process, output, git diff, and
   heuristics.
-- `codex`: parse Codex-style task, tool, patch, and token usage events where
-  available.
+- `codex`: experimental foundation. It can be selected manually and reports
+  capabilities, but automatic Codex archive linking is deferred until the
+  session association is reliable.
 - `claude-code`: parse transcript and usage summaries where available.
 - `opencode`: parse structured logs if configured.
 
 Adapters must be optional. A failed adapter should never fail the entire run; it
 should emit a warning and fall back to generic analysis.
+
+Adapter capability reporting is part of the user interface. Each adapter reports
+whether a signal is exact, estimated, planned, or not supported. This prevents
+the report from implying exact model or tool telemetry when only generic process
+capture is available.
 
 ### 5.5 Event Store
 
@@ -235,6 +244,20 @@ Event types:
 - `phase_started`
 - `phase_finished`
 - `warning`
+
+Normalized tool-call event:
+
+```json
+{
+  "type": "tool_call",
+  "data": {
+    "tool": "shell",
+    "command": "npm test",
+    "durationMs": 1204,
+    "exitCode": 0
+  }
+}
+```
 
 Usage event:
 

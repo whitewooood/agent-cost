@@ -23,9 +23,11 @@ This project should make that visible in one command:
 
 ```bash
 agent-cost run -- codex "fix the failing test"
+agent-cost run --adapter codex -- codex "fix the failing test"
 agent-cost report
 agent-cost report --share-safe
 agent-cost compare <baseline-run> <candidate-run>
+agent-cost adapters
 ```
 
 ## MVP Scope
@@ -44,6 +46,8 @@ agent-cost compare <baseline-run> <candidate-run>
   waste patterns, or time.
 - Generate a share-safe report that redacts local paths, command arguments, log
   previews, file paths, and evidence strings.
+- Select adapters explicitly with `--adapter <id>` and inspect adapter
+  capabilities with `agent-cost adapters`.
 - Keep all source code, prompts, and traces local by default.
 
 ## Non-Goals For v0
@@ -68,7 +72,9 @@ Chinese. See [docs/i18n.md](docs/i18n.md) for the documentation language policy.
 npm install
 npm run build
 node dist/cli.js doctor
+node dist/cli.js adapters
 node dist/cli.js run -- node -e "console.log('hello from agent-cost')"
+node dist/cli.js run --adapter generic -- node -e "console.log('hello from agent-cost')"
 node dist/cli.js report
 node dist/cli.js report --share-safe
 node dist/cli.js compare <baseline-run> <candidate-run>
@@ -86,3 +92,15 @@ node dist/cli.js report
 
 The example intentionally repeats a diagnostic line and writes
 `example-output.txt`, so the report has a visible waste pattern to show.
+
+## Adapters
+
+MVP 2 includes an adapter foundation:
+
+- `generic`: stable default adapter for any command.
+- `codex`: experimental adapter foundation. It can be selected manually, but it
+  still captures the wrapped process through generic telemetry until reliable
+  run-to-session linking is implemented.
+
+See [docs/codex-telemetry.md](docs/codex-telemetry.md) for the current local
+Codex telemetry findings.
