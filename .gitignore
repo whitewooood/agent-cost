@@ -3,4 +3,4 @@ dist/
 .agent-cost/
 *.log
 .DS_Store
-
+example-output.txt

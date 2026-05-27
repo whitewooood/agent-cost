@@ -76,3 +76,13 @@ node dist/cli.js compare <baseline-run> <candidate-run>
 
 Generated runs are stored under `.agent-cost/runs/`; generated comparisons are
 stored under `.agent-cost/compares/`. Both are ignored by git.
+
+## Example Fixture
+
+```bash
+node dist/cli.js run -- node examples/noisy-agent-run.js
+node dist/cli.js report
+```
+
+The example intentionally repeats a diagnostic line and writes
+`example-output.txt`, so the report has a visible waste pattern to show.

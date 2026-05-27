@@ -58,3 +58,12 @@ node dist/cli.js compare <baseline-run> <candidate-run>
 ```
 
 运行记录会生成在 `.agent-cost/runs/` 下；对比报告会生成在 `.agent-cost/compares/` 下。两者默认都被 git 忽略。
+
+## 示例 Fixture
+
+```bash
+node dist/cli.js run -- node examples/noisy-agent-run.js
+node dist/cli.js report
+```
+
+这个示例会故意重复输出一行诊断信息，并写入 `example-output.txt`，方便报告展示 waste patterns。

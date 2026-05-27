@@ -8,14 +8,17 @@
   },
   "files": [
     "dist",
+    "examples",
     "README.md",
+    "README.zh-CN.md",
     "docs"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/cli.ts",
     "start": "node dist/cli.js",
-    "check": "npm run build"
+    "test": "tsx --test test/**/*.test.ts",
+    "check": "npm run build && npm test"
   },
   "keywords": [
     "ai-agents",
@@ -33,4 +36,3 @@
     "typescript": "^5.8.0"
   }
 }
-
