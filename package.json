@@ -12,6 +12,7 @@
     "README.md",
     "README.zh-CN.md",
     "docs",
+    "scripts",
     "CHANGELOG.md",
     "CHANGELOG.zh-CN.md",
     "CONTRIBUTING.md",
@@ -22,6 +23,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/cli.ts",
+    "demo:assets": "node scripts/generate-demo-assets.mjs",
     "start": "node dist/cli.js",
     "test": "tsx --test test/**/*.test.ts",
     "check": "npm run build && npm test",

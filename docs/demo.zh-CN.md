@@ -16,7 +16,30 @@ npm run build
 npm run dev -- codex sessions --dir examples/fixtures/codex-archives
 ```
 
-## 2. 列出 Demo Codex Sessions
+## 2. 生成公开 Demo 资产
+
+重新生成 README 截图和公开 demo 报告：
+
+```bash
+npm run demo:assets
+```
+
+它会写入：
+
+- `docs/assets/demo/agent-cost-report.png`
+- `docs/assets/demo/agent-cost-report.share.html`
+- `docs/assets/demo/agent-cost-report.share.json`
+- `docs/assets/demo/agent-cost-compare.png`
+- `docs/assets/demo/agent-cost-compare.html`
+- `docs/assets/demo/agent-cost-compare.json`
+- `docs/assets/demo/terminal.txt`
+
+脚本会在临时目录运行 fixture 流程，只把 share-safe 或已脱敏的资产复制到
+`docs/assets/demo/`，最后删除临时 `.agent-cost` 工作区。
+
+截图步骤会使用 `npx playwright`；第一次运行可能会下载 Playwright CLI 或浏览器运行时。
+
+## 3. 列出 Demo Codex Sessions
 
 ```bash
 node dist/cli.js codex sessions --dir examples/fixtures/codex-archives
@@ -33,7 +56,7 @@ node dist/cli.js codex sessions --dir examples/fixtures/codex-archives
 node dist/cli.js codex sessions --dir examples/fixtures/codex-archives --json
 ```
 
-## 3. 导入前预览
+## 4. 导入前预览
 
 ```bash
 node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-baseline
@@ -41,7 +64,7 @@ node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-bas
 
 Preview 会展示 session id、cwd、token 摘要、命令数量、失败命令数量、是否可导入和 top commands。
 
-## 4. 导入并生成报告
+## 5. 导入并生成报告
 
 ```bash
 node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-baseline
@@ -52,7 +75,7 @@ node dist/cli.js report --share-safe "$BASELINE_RUN"
 
 完整报告会写入 `.agent-cost/runs/<run-id>/report.html`。Share-safe 报告会隐藏本机路径、命令文本、输出预览、source path、文件路径和证据文本。
 
-## 5. 对比 Baseline 和 Improved Sessions
+## 6. 对比 Baseline 和 Improved Sessions
 
 ```bash
 node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-improved
@@ -70,7 +93,7 @@ node dist/cli.js compare "$BASELINE_RUN" "$IMPROVED_RUN"
 - command count
 - 通用 output 和 waste-pattern 指标
 
-## 6. 使用真实本地 Codex Archives
+## 7. 使用真实本地 Codex Archives
 
 当你要检查自己的本地 Codex archive：
 

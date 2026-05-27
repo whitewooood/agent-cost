@@ -16,7 +16,32 @@ You can also use the source entrypoint during development:
 npm run dev -- codex sessions --dir examples/fixtures/codex-archives
 ```
 
-## 2. List Demo Codex Sessions
+## 2. Generate Public Demo Assets
+
+To regenerate the README screenshots and public demo reports:
+
+```bash
+npm run demo:assets
+```
+
+This writes:
+
+- `docs/assets/demo/agent-cost-report.png`
+- `docs/assets/demo/agent-cost-report.share.html`
+- `docs/assets/demo/agent-cost-report.share.json`
+- `docs/assets/demo/agent-cost-compare.png`
+- `docs/assets/demo/agent-cost-compare.html`
+- `docs/assets/demo/agent-cost-compare.json`
+- `docs/assets/demo/terminal.txt`
+
+The script runs the fixture workflow in a temporary directory, copies only
+share-safe or sanitized artifacts into `docs/assets/demo/`, and then removes the
+temporary `.agent-cost` workspace.
+
+The screenshot step uses `npx playwright`; the first run may download the
+Playwright CLI or a browser runtime.
+
+## 3. List Demo Codex Sessions
 
 ```bash
 node dist/cli.js codex sessions --dir examples/fixtures/codex-archives
@@ -34,7 +59,7 @@ For machine-readable output:
 node dist/cli.js codex sessions --dir examples/fixtures/codex-archives --json
 ```
 
-## 3. Preview Before Import
+## 4. Preview Before Import
 
 ```bash
 node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-baseline
@@ -43,7 +68,7 @@ node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-bas
 Preview shows the session id, cwd, token summary, command counts, failed command
 count, importability, and top commands.
 
-## 4. Import And Generate Reports
+## 5. Import And Generate Reports
 
 ```bash
 node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-baseline
@@ -56,7 +81,7 @@ The full report is written under `.agent-cost/runs/<run-id>/report.html`. The
 share-safe report redacts local paths, command text, output previews, source
 paths, file paths, and evidence strings.
 
-## 5. Compare Baseline And Improved Sessions
+## 6. Compare Baseline And Improved Sessions
 
 ```bash
 node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-improved
@@ -75,7 +100,7 @@ shows deltas for:
 - command count
 - generic output and waste-pattern metrics
 
-## 6. Real Local Codex Archives
+## 7. Real Local Codex Archives
 
 When you are ready to inspect your own local Codex archive:
 

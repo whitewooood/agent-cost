@@ -23,6 +23,7 @@ node dist/cli.js report --share-safe "$BASELINE_RUN"
 node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-improved
 IMPROVED_RUN=$(node -e 'console.log(require("./.agent-cost/latest.json").runId)')
 node dist/cli.js compare "$BASELINE_RUN" "$IMPROVED_RUN"
+npm run demo:assets
 npm pack --dry-run
 ```
 

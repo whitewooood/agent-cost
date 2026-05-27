@@ -1,0 +1,37 @@
+$ agent-cost codex sessions --dir examples/fixtures/codex-archives
+Session          Last Seen                 Cwd                   Tokens  Cache  Cmds  Fail  Importable
+launch-improved  2026-05-27T06:10:06.000Z  /tmp/agent-cost-demo  1,230   40%    2     0     yes
+launch-baseline  2026-05-27T06:00:08.000Z  /tmp/agent-cost-demo  2,200   10%    3     2     yes
+
+$ agent-cost codex preview --dir examples/fixtures/codex-archives launch-baseline
+Codex session launch-baseline
+path: [agent-cost repo]/examples/fixtures/codex-archives/launch-baseline.jsonl
+cwd: /tmp/agent-cost-demo
+originator: Codex Desktop
+cli version: 0.128.0-alpha.1
+model provider: openai
+first: 2026-05-27T06:00:00.000Z
+last: 2026-05-27T06:00:08.000Z
+records: 9 read, 0 malformed, 0 unsupported
+tokens: 2,200 total, 1,800 input, 180 cached (10%), 73% context
+commands: 3 total, 2 failed
+importable: yes
+top commands:
+  2x (2 failed) /bin/zsh -lc npm test
+  1x /bin/zsh -lc rg "setup"
+
+$ agent-cost codex import --dir examples/fixtures/codex-archives launch-baseline
+agent-cost: imported demo-32-31-130Z-import-codex-launch-baseline
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-130Z-import-codex-launch-baseline/report.json
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-130Z-import-codex-launch-baseline/report.html
+$ agent-cost report --share-safe <baseline-run>
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-130Z-import-codex-launch-baseline/report.share.json
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-130Z-import-codex-launch-baseline/report.share.html
+
+$ agent-cost codex import --dir examples/fixtures/codex-archives launch-improved
+agent-cost: imported demo-32-31-315Z-import-codex-launch-improved
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-315Z-import-codex-launch-improved/report.json
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-315Z-import-codex-launch-improved/report.html
+$ agent-cost compare <baseline-run> <improved-run>
+agent-cost: wrote [public demo workspace]/.agent-cost/compares/2026-05-27T16-32-31-401Z-2026-05-27t16-32-31-130z-import-codex-launch-bas-vs-2026-05-27t16-32-31-315z-import-codex-launch-imp/compare.json
+agent-cost: wrote [public demo workspace]/.agent-cost/compares/2026-05-27T16-32-31-401Z-2026-05-27t16-32-31-130z-import-codex-launch-bas-vs-2026-05-27t16-32-31-315z-import-codex-launch-imp/compare.html

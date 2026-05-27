@@ -6,9 +6,10 @@
 [![GitHub release](https://img.shields.io/github/v/release/whitewooood/agent-cost?include_prereleases)](https://github.com/whitewooood/agent-cost/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Local-first token, context, and tool-call profiler for AI coding agents.
+**See where your coding agent spent the money.**
 
-Agent Cost Profiler answers one expensive question:
+Agent Cost Profiler is a local-first token, context, and tool-call profiler for
+AI coding agents. It answers one expensive question:
 
 > Why did this small task spend so much context and money?
 
@@ -16,19 +17,27 @@ It wraps agent commands, imports Codex archived sessions, and turns noisy local
 telemetry into HTML/JSON reports you can inspect before changing prompts,
 instructions, or workflows.
 
-## Quickstart
+![Agent Cost share-safe report screenshot](docs/assets/demo/agent-cost-report.png)
+
+## Try The Demo In 60 Seconds
 
 ```bash
 npm install
-npm run build
-node dist/cli.js codex sessions --dir examples/fixtures/codex-archives
-node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-baseline
-node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-baseline
-node dist/cli.js report --share-safe
+npm run demo:assets
 ```
 
-See [docs/demo.md](docs/demo.md) for a full fixture-based demo that does not
-read your real `~/.codex` data.
+Then open:
+
+- [docs/assets/demo/agent-cost-report.share.html](docs/assets/demo/agent-cost-report.share.html)
+- [docs/assets/demo/agent-cost-compare.html](docs/assets/demo/agent-cost-compare.html)
+
+The public demo uses only synthetic Codex archived-session fixtures checked into
+this repository. It does not read your real `~/.codex` data.
+
+![Agent Cost compare screenshot](docs/assets/demo/agent-cost-compare.png)
+
+See [docs/demo.md](docs/demo.md) for manual demo commands and asset-generation
+details.
 
 ## Install
 

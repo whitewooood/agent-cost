@@ -6,26 +6,35 @@
 [![GitHub release](https://img.shields.io/github/v/release/whitewooood/agent-cost?include_prereleases)](https://github.com/whitewooood/agent-cost/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Agent Cost Profiler 是一个本地优先的 AI 编程代理 token、context 和 tool-call 分析工具。
+**看清你的 coding agent 把钱花在了哪里。**
 
-它回答一个很具体、也很昂贵的问题：
+Agent Cost Profiler 是一个本地优先的 AI 编程代理 token、context 和 tool-call
+分析工具。它回答一个很具体、也很昂贵的问题：
 
 > 为什么一个很小的任务，会消耗这么多上下文、时间和钱？
 
 它可以包装 agent 命令、导入 Codex archived sessions，并把嘈杂的本地 telemetry 转成可检查的 HTML/JSON 报告，帮助你调整 prompt、项目指令和工作流。
 
-## Quickstart
+![Agent Cost share-safe report screenshot](docs/assets/demo/agent-cost-report.png)
+
+## 60 秒试用 Demo
 
 ```bash
 npm install
-npm run build
-node dist/cli.js codex sessions --dir examples/fixtures/codex-archives
-node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-baseline
-node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-baseline
-node dist/cli.js report --share-safe
+npm run demo:assets
 ```
 
-完整的 fixture demo 见 [docs/demo.zh-CN.md](docs/demo.zh-CN.md)。这个 demo 不会读取你的真实 `~/.codex` 数据。
+然后打开：
+
+- [docs/assets/demo/agent-cost-report.share.html](docs/assets/demo/agent-cost-report.share.html)
+- [docs/assets/demo/agent-cost-compare.html](docs/assets/demo/agent-cost-compare.html)
+
+公开 demo 只使用仓库内置的合成 Codex archived-session fixture，不会读取你的真实
+`~/.codex` 数据。
+
+![Agent Cost compare screenshot](docs/assets/demo/agent-cost-compare.png)
+
+完整手动命令和资产生成说明见 [docs/demo.zh-CN.md](docs/demo.zh-CN.md)。
 
 ## 安装
 

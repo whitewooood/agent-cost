@@ -1,0 +1,269 @@
+{
+  "runId": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline",
+  "cwd": "[redacted cwd]",
+  "command": [
+    "codex-session",
+    "[args redacted]"
+  ],
+  "agentHint": "codex",
+  "adapter": {
+    "requested": "codex-session",
+    "selected": "codex",
+    "displayName": "Codex",
+    "capabilities": [
+      {
+        "id": "process",
+        "label": "Process duration and exit status",
+        "status": "exact",
+        "detail": "Captured by agent-cost while wrapping the Codex process."
+      },
+      {
+        "id": "stream-timeline",
+        "label": "stdout/stderr timeline",
+        "status": "exact",
+        "detail": "Captured by agent-cost from the wrapped process."
+      },
+      {
+        "id": "codex-token-count",
+        "label": "Codex token_count events",
+        "status": "planned",
+        "detail": "Local archived session JSONL contains token_count events, but MVP 2 does not auto-link them to a wrapped run."
+      },
+      {
+        "id": "codex-tool-exec",
+        "label": "Codex tool execution events",
+        "status": "planned",
+        "detail": "Local archived session JSONL contains exec_command_end events with command, cwd, output, duration, and exit code."
+      }
+    ]
+  },
+  "import": {
+    "source": "codex-session",
+    "sourcePath": "[redacted source path]",
+    "sessionId": "launch-baseline",
+    "cliVersion": "0.128.0-alpha.1",
+    "originator": "Codex Desktop",
+    "modelProvider": "openai",
+    "importedAt": "2026-05-27T16:32:31.132Z",
+    "recordsRead": 9,
+    "recordsImported": 9,
+    "recordsSkipped": 0
+  },
+  "startedAt": "2026-05-27T06:00:01.000Z",
+  "finishedAt": "2026-05-27T06:00:08.000Z",
+  "durationMs": 7000,
+  "exitCode": 0,
+  "signal": null,
+  "metrics": {
+    "stdoutBytes": 0,
+    "stderrBytes": 0,
+    "outputBytes": 0,
+    "estimatedOutputTokens": 0,
+    "eventCount": 8,
+    "stdoutChunks": 0,
+    "stderrChunks": 0,
+    "longestSilenceMs": 7000,
+    "diffAddedLines": 0,
+    "diffDeletedLines": 0,
+    "changedFiles": 0,
+    "diffFiles": [],
+    "fileTypes": [],
+    "repeatedOutputLines": [],
+    "toolCalls": 3,
+    "modelUsageEvents": 1,
+    "warnings": 0
+  },
+  "timeline": [],
+  "toolCalls": [
+    {
+      "id": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline:00001",
+      "ts": "2026-05-27T06:00:01.000Z",
+      "tool": "exec_command",
+      "callId": "baseline-call-1",
+      "command": "[redacted command]",
+      "cwd": "[redacted cwd]",
+      "durationMs": 2000,
+      "exitCode": 1,
+      "status": "completed",
+      "stdoutBytes": 0,
+      "stderrBytes": 26,
+      "outputBytes": 26,
+      "preview": "[redacted output preview]",
+      "source": "codex-session"
+    },
+    {
+      "id": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline:00003",
+      "ts": "2026-05-27T06:00:03.000Z",
+      "tool": "exec_command",
+      "callId": "baseline-call-2",
+      "command": "[redacted command]",
+      "cwd": "[redacted cwd]",
+      "durationMs": 2250,
+      "exitCode": 1,
+      "status": "completed",
+      "stdoutBytes": 0,
+      "stderrBytes": 26,
+      "outputBytes": 26,
+      "preview": "[redacted output preview]",
+      "source": "codex-session"
+    },
+    {
+      "id": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline:00005",
+      "ts": "2026-05-27T06:00:05.000Z",
+      "tool": "exec_command",
+      "callId": "baseline-call-3",
+      "command": "[redacted command]",
+      "cwd": "[redacted cwd]",
+      "durationMs": 1100,
+      "exitCode": 0,
+      "status": "completed",
+      "stdoutBytes": 39,
+      "stderrBytes": 0,
+      "outputBytes": 39,
+      "preview": "[redacted output preview]",
+      "source": "codex-session"
+    }
+  ],
+  "modelUsage": [
+    {
+      "id": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline:00008",
+      "ts": "2026-05-27T06:00:08.000Z",
+      "provider": "openai",
+      "inputTokens": 1800,
+      "outputTokens": 320,
+      "cachedInputTokens": 180,
+      "reasoningOutputTokens": 80,
+      "totalTokens": 2200,
+      "modelContextWindow": 3000,
+      "lastInputTokens": 300,
+      "lastOutputTokens": 50,
+      "lastCachedInputTokens": 20,
+      "lastReasoningOutputTokens": 10,
+      "lastTotalTokens": 360,
+      "source": "codex-session"
+    }
+  ],
+  "tokenUsage": {
+    "provider": "openai",
+    "inputTokens": 1800,
+    "cachedInputTokens": 180,
+    "outputTokens": 320,
+    "reasoningOutputTokens": 80,
+    "totalTokens": 2200,
+    "cacheRatio": 0.1,
+    "modelContextWindow": 3000,
+    "contextWindowUsage": 0.7333333333333333,
+    "lastInputTokens": 300,
+    "lastCachedInputTokens": 20,
+    "lastOutputTokens": 50,
+    "lastReasoningOutputTokens": 10,
+    "lastTotalTokens": 360,
+    "eventCount": 1,
+    "source": "codex-session",
+    "latestEventId": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline:00008",
+    "latestEventTs": "2026-05-27T06:00:08.000Z"
+  },
+  "phases": [],
+  "warnings": [],
+  "paths": {
+    "runDir": "[local run directory]",
+    "stdoutLog": "[local stdout log]",
+    "stderrLog": "[local stderr log]",
+    "events": "[local events]",
+    "reportJson": "[local report json]",
+    "reportHtml": "[local report html]",
+    "reportShareJson": "[local share json]",
+    "reportShareHtml": "[local share html]"
+  },
+  "wastePatterns": [
+    {
+      "id": "no-tracked-change",
+      "severity": "info",
+      "title": "No tracked code change",
+      "metric": "0 changed files",
+      "impact": "This is fine for research tasks, but suspicious for implementation tasks.",
+      "evidence": [
+        "[redacted evidence]",
+        "[redacted evidence]"
+      ]
+    },
+    {
+      "id": "codex-high-context-usage",
+      "severity": "warning",
+      "title": "High Codex context usage",
+      "metric": "73% context window",
+      "impact": "The session is close to the model context limit, so each follow-up has less room for useful work.",
+      "evidence": [
+        "[redacted evidence]",
+        "[redacted evidence]"
+      ]
+    },
+    {
+      "id": "codex-low-cache-ratio",
+      "severity": "warning",
+      "title": "Low Codex cache ratio",
+      "metric": "10% cached input",
+      "impact": "Most input tokens were uncached, which usually makes repeated turns more expensive.",
+      "evidence": [
+        "[redacted evidence]",
+        "[redacted evidence]"
+      ]
+    },
+    {
+      "id": "codex-failed-tool-call",
+      "severity": "critical",
+      "title": "Failed Codex shell command",
+      "metric": "2 failed commands",
+      "impact": "Failed shell commands often create retry loops and repeated context.",
+      "evidence": [
+        "[redacted evidence]",
+        "[redacted evidence]"
+      ]
+    },
+    {
+      "id": "codex-repeated-shell-command",
+      "severity": "warning",
+      "title": "Repeated Codex shell command",
+      "metric": "2x npm test",
+      "impact": "Running the same command repeatedly without an intervening diff is a common waste pattern.",
+      "evidence": [
+        "[redacted evidence]"
+      ]
+    }
+  ],
+  "recommendations": [
+    {
+      "id": "successful-no-change",
+      "severity": "info",
+      "title": "Successful run made no git-tracked changes",
+      "explanation": "The command completed successfully, but no tracked file changes were detected.",
+      "evidence": [
+        "[redacted evidence]",
+        "[redacted evidence]"
+      ],
+      "suggestedFix": "For research tasks this is expected. For implementation tasks, ask the agent for a concrete patch target."
+    },
+    {
+      "id": "codex-failed-tools",
+      "severity": "critical",
+      "title": "Codex shell commands failed",
+      "explanation": "2 Codex tool calls exited non-zero during this session.",
+      "evidence": [
+        "[redacted evidence]",
+        "[redacted evidence]"
+      ],
+      "suggestedFix": "Fix the first failing command or encode the correct setup/test command in project instructions before asking the agent to continue."
+    },
+    {
+      "id": "codex-high-context",
+      "severity": "warning",
+      "title": "Codex context window is heavily used",
+      "explanation": "The imported session used about 73% of the reported model context window.",
+      "evidence": [
+        "[redacted evidence]",
+        "[redacted evidence]"
+      ],
+      "suggestedFix": "Start a fresh focused session or summarize findings before continuing broad exploration."
+    }
+  ]
+}
