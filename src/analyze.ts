@@ -9,6 +9,7 @@ import type {
   TraceEvent,
   ToolCallSummary,
   ModelUsageSummary,
+  TokenUsageSummary,
   PhaseSummary,
   WarningSummary,
   WastePattern
@@ -128,18 +129,76 @@ function stringFromEvent(event: TraceEvent, key: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+function toolNameFromEvent(event: TraceEvent): string {
+  return stringFromEvent(event, "tool") ?? stringFromEvent(event, "name") ?? event.type;
+}
+
+function shouldReplaceToolName(current: string, next: string, event: TraceEvent): boolean {
+  if (current === "function_call_output") return true;
+  if (event.type === "tool_call" && next !== "function_call_output") return true;
+  return false;
+}
+
+function mergeNumberMax(current: number | undefined, next: number | undefined): number | undefined {
+  if (next === undefined) return current;
+  return Math.max(current ?? 0, next);
+}
+
+function toolSummaryFromEvent(event: TraceEvent): ToolCallSummary {
+  return {
+    id: event.id,
+    ts: event.ts,
+    tool: toolNameFromEvent(event),
+    callId: stringFromEvent(event, "callId"),
+    command: stringFromEvent(event, "command"),
+    cwd: stringFromEvent(event, "cwd"),
+    durationMs: numberFromEvent(event, "durationMs"),
+    exitCode: numberFromEvent(event, "exitCode"),
+    status: stringFromEvent(event, "status"),
+    stdoutBytes: numberFromEvent(event, "stdoutBytes"),
+    stderrBytes: numberFromEvent(event, "stderrBytes"),
+    outputBytes: numberFromEvent(event, "outputBytes"),
+    preview: stringFromEvent(event, "preview"),
+    source: event.source
+  };
+}
+
 function toolCallsFromEvents(events: TraceEvent[]): ToolCallSummary[] {
-  return events
-    .filter((event) => event.type === "tool_call" || event.type === "tool_result")
-    .map((event) => ({
-      id: event.id,
-      ts: event.ts,
-      tool: stringFromEvent(event, "tool") ?? stringFromEvent(event, "name") ?? event.type,
-      command: stringFromEvent(event, "command"),
-      durationMs: numberFromEvent(event, "durationMs"),
-      exitCode: numberFromEvent(event, "exitCode"),
-      source: event.source
-    }));
+  const merged = new Map<string, ToolCallSummary>();
+  const ordered: ToolCallSummary[] = [];
+
+  for (const event of events.filter((item) => item.type === "tool_call" || item.type === "tool_result")) {
+    const callId = stringFromEvent(event, "callId");
+    const next = toolSummaryFromEvent(event);
+
+    if (!callId) {
+      ordered.push(next);
+      continue;
+    }
+
+    const current = merged.get(callId);
+    if (!current) {
+      merged.set(callId, next);
+      ordered.push(next);
+      continue;
+    }
+
+    const nextTool = toolNameFromEvent(event);
+    if (shouldReplaceToolName(current.tool, nextTool, event)) {
+      current.tool = nextTool;
+    }
+    current.command ??= next.command;
+    current.cwd ??= next.cwd;
+    current.durationMs ??= next.durationMs;
+    current.exitCode ??= next.exitCode;
+    current.status ??= next.status;
+    current.stdoutBytes = mergeNumberMax(current.stdoutBytes, next.stdoutBytes);
+    current.stderrBytes = mergeNumberMax(current.stderrBytes, next.stderrBytes);
+    current.outputBytes = mergeNumberMax(current.outputBytes, next.outputBytes);
+    current.preview ??= next.preview;
+  }
+
+  return ordered;
 }
 
 function modelUsageFromEvents(events: TraceEvent[]): ModelUsageSummary[] {
@@ -155,9 +214,73 @@ function modelUsageFromEvents(events: TraceEvent[]): ModelUsageSummary[] {
       cachedInputTokens: numberFromEvent(event, "cachedInputTokens") ?? numberFromEvent(event, "cacheReadTokens"),
       reasoningOutputTokens: numberFromEvent(event, "reasoningOutputTokens"),
       totalTokens: numberFromEvent(event, "totalTokens"),
+      modelContextWindow: numberFromEvent(event, "modelContextWindow"),
+      lastInputTokens: numberFromEvent(event, "lastInputTokens"),
+      lastOutputTokens: numberFromEvent(event, "lastOutputTokens"),
+      lastCachedInputTokens: numberFromEvent(event, "lastCachedInputTokens"),
+      lastReasoningOutputTokens: numberFromEvent(event, "lastReasoningOutputTokens"),
+      lastTotalTokens: numberFromEvent(event, "lastTotalTokens"),
       estimatedUsd: numberFromEvent(event, "estimatedUsd"),
       source: event.source
     }));
+}
+
+function tokenUsageFromModelUsage(modelUsage: ModelUsageSummary[]): TokenUsageSummary | undefined {
+  if (modelUsage.length === 0) return undefined;
+
+  const codexCumulative = modelUsage.some((usage) => usage.source === "codex-session" && (usage.modelContextWindow !== undefined || usage.lastTotalTokens !== undefined));
+  const latest = modelUsage.at(-1)!;
+
+  if (codexCumulative) {
+    const inputTokens = latest.inputTokens ?? 0;
+    const cachedInputTokens = latest.cachedInputTokens ?? 0;
+    const outputTokens = latest.outputTokens ?? 0;
+    const reasoningOutputTokens = latest.reasoningOutputTokens ?? 0;
+    const totalTokens = latest.totalTokens ?? inputTokens + outputTokens + reasoningOutputTokens;
+    return {
+      provider: latest.provider,
+      model: latest.model,
+      inputTokens,
+      cachedInputTokens,
+      outputTokens,
+      reasoningOutputTokens,
+      totalTokens,
+      cacheRatio: inputTokens > 0 ? cachedInputTokens / inputTokens : undefined,
+      modelContextWindow: latest.modelContextWindow,
+      contextWindowUsage: latest.modelContextWindow && latest.modelContextWindow > 0 ? totalTokens / latest.modelContextWindow : undefined,
+      lastInputTokens: latest.lastInputTokens,
+      lastCachedInputTokens: latest.lastCachedInputTokens,
+      lastOutputTokens: latest.lastOutputTokens,
+      lastReasoningOutputTokens: latest.lastReasoningOutputTokens,
+      lastTotalTokens: latest.lastTotalTokens,
+      eventCount: modelUsage.length,
+      source: latest.source,
+      latestEventId: latest.id,
+      latestEventTs: latest.ts
+    };
+  }
+
+  const inputTokens = modelUsage.reduce((sum, usage) => sum + (usage.inputTokens ?? 0), 0);
+  const cachedInputTokens = modelUsage.reduce((sum, usage) => sum + (usage.cachedInputTokens ?? 0), 0);
+  const outputTokens = modelUsage.reduce((sum, usage) => sum + (usage.outputTokens ?? 0), 0);
+  const reasoningOutputTokens = modelUsage.reduce((sum, usage) => sum + (usage.reasoningOutputTokens ?? 0), 0);
+  const explicitTotal = modelUsage.reduce((sum, usage) => sum + (usage.totalTokens ?? 0), 0);
+  const totalTokens = explicitTotal || inputTokens + outputTokens + reasoningOutputTokens;
+
+  return {
+    provider: latest.provider,
+    model: latest.model,
+    inputTokens,
+    cachedInputTokens,
+    outputTokens,
+    reasoningOutputTokens,
+    totalTokens,
+    cacheRatio: inputTokens > 0 ? cachedInputTokens / inputTokens : undefined,
+    eventCount: modelUsage.length,
+    source: latest.source,
+    latestEventId: latest.id,
+    latestEventTs: latest.ts
+  };
 }
 
 function phasesFromEvents(events: TraceEvent[]): PhaseSummary[] {
@@ -209,6 +332,108 @@ function longestSilenceMs(timeline: TimelinePoint[], durationMs: number): number
   }
   longest = Math.max(longest, durationMs - outputPoints.at(-1)!.offsetMs);
   return longest;
+}
+
+function isCodexSummary(summary: Omit<RunSummary, "recommendations" | "wastePatterns">): boolean {
+  return summary.adapter.selected === "codex" || summary.import?.source === "codex-session";
+}
+
+function normalizedCommand(command: string): string {
+  return command
+    .replace(/^\/bin\/(?:zsh|bash|sh) -lc /, "")
+    .replace(/^["']|["']$/g, "")
+    .trim();
+}
+
+function isReadOnlyCommand(command: string): boolean {
+  const normalized = normalizedCommand(command);
+  return /^(rg|grep|sed|cat|ls|find|pwd|nl|wc|head|tail|git (status|diff|show|log|grep|ls-files)\b)/.test(normalized);
+}
+
+function codexWastePatterns(summary: Omit<RunSummary, "recommendations" | "wastePatterns">): WastePattern[] {
+  if (!isCodexSummary(summary)) return [];
+
+  const patterns: WastePattern[] = [];
+  const tokenUsage = summary.tokenUsage;
+
+  if (tokenUsage?.contextWindowUsage !== undefined && tokenUsage.contextWindowUsage >= 0.7) {
+    patterns.push({
+      id: "codex-high-context-usage",
+      severity: tokenUsage.contextWindowUsage >= 0.9 ? "critical" : "warning",
+      title: "High Codex context usage",
+      metric: `${Math.round(tokenUsage.contextWindowUsage * 100)}% context window`,
+      impact: "The session is close to the model context limit, so each follow-up has less room for useful work.",
+      evidence: [`totalTokens=${tokenUsage.totalTokens}`, `modelContextWindow=${tokenUsage.modelContextWindow}`]
+    });
+  }
+
+  if (tokenUsage?.cacheRatio !== undefined && tokenUsage.inputTokens >= 1000 && tokenUsage.cacheRatio < 0.2) {
+    patterns.push({
+      id: "codex-low-cache-ratio",
+      severity: "warning",
+      title: "Low Codex cache ratio",
+      metric: `${Math.round(tokenUsage.cacheRatio * 100)}% cached input`,
+      impact: "Most input tokens were uncached, which usually makes repeated turns more expensive.",
+      evidence: [`inputTokens=${tokenUsage.inputTokens}`, `cachedInputTokens=${tokenUsage.cachedInputTokens}`]
+    });
+  }
+
+  const failedCalls = summary.toolCalls.filter((call) => call.exitCode !== undefined && call.exitCode !== 0);
+  if (failedCalls.length > 0) {
+    patterns.push({
+      id: "codex-failed-tool-call",
+      severity: "critical",
+      title: "Failed Codex shell command",
+      metric: `${failedCalls.length} failed command${failedCalls.length === 1 ? "" : "s"}`,
+      impact: "Failed shell commands often create retry loops and repeated context.",
+      evidence: failedCalls.slice(0, 5).map((call) => `${call.exitCode}: ${call.command ?? call.tool}`)
+    });
+  }
+
+  const commandCounts = new Map<string, number>();
+  for (const call of summary.toolCalls) {
+    if (!call.command) continue;
+    const normalized = normalizedCommand(call.command);
+    commandCounts.set(normalized, (commandCounts.get(normalized) ?? 0) + 1);
+  }
+  const repeatedCommands = [...commandCounts.entries()].filter(([, count]) => count >= 2).sort((a, b) => b[1] - a[1]);
+  if (repeatedCommands.length > 0) {
+    const [command, count] = repeatedCommands[0];
+    patterns.push({
+      id: "codex-repeated-shell-command",
+      severity: "warning",
+      title: "Repeated Codex shell command",
+      metric: `${count}x ${command}`,
+      impact: "Running the same command repeatedly without an intervening diff is a common waste pattern.",
+      evidence: repeatedCommands.slice(0, 5).map(([item, itemCount]) => `${itemCount}x ${item}`)
+    });
+  }
+
+  const highOutputCalls = summary.toolCalls.filter((call) => (call.outputBytes ?? 0) >= 100_000);
+  if (highOutputCalls.length > 0) {
+    patterns.push({
+      id: "codex-high-tool-output",
+      severity: "warning",
+      title: "High output from Codex tool call",
+      metric: `${Math.max(...highOutputCalls.map((call) => call.outputBytes ?? 0)).toLocaleString()} bytes`,
+      impact: "Large tool output can flood the context with logs instead of actionable signal.",
+      evidence: highOutputCalls.slice(0, 5).map((call) => `${call.outputBytes ?? 0} bytes: ${call.command ?? call.tool}`)
+    });
+  }
+
+  const readOnlyCalls = summary.toolCalls.filter((call) => call.command && isReadOnlyCommand(call.command));
+  if (summary.metrics.changedFiles === 0 && readOnlyCalls.length >= 3) {
+    patterns.push({
+      id: "codex-read-only-no-diff",
+      severity: "info",
+      title: "Many read-only commands with no diff",
+      metric: `${readOnlyCalls.length} read-only commands`,
+      impact: "This can be valid research, but in implementation tasks it means the agent spent turns inspecting without producing a patch.",
+      evidence: readOnlyCalls.slice(0, 8).map((call) => call.command ?? call.tool)
+    });
+  }
+
+  return patterns;
 }
 
 function topWastePatterns(summary: Omit<RunSummary, "recommendations" | "wastePatterns">): WastePattern[] {
@@ -282,7 +507,9 @@ function topWastePatterns(summary: Omit<RunSummary, "recommendations" | "wastePa
     });
   }
 
-  return patterns.slice(0, 5);
+  patterns.push(...codexWastePatterns(summary));
+
+  return patterns.slice(0, 12);
 }
 
 function makeRecommendations(summary: Omit<RunSummary, "recommendations" | "wastePatterns">): Recommendation[] {
@@ -344,6 +571,31 @@ function makeRecommendations(summary: Omit<RunSummary, "recommendations" | "wast
     });
   }
 
+  if (isCodexSummary(summary)) {
+    const failedCalls = summary.toolCalls.filter((call) => call.exitCode !== undefined && call.exitCode !== 0);
+    if (failedCalls.length > 0) {
+      recs.push({
+        id: "codex-failed-tools",
+        severity: "critical",
+        title: "Codex shell commands failed",
+        explanation: `${failedCalls.length} Codex tool call${failedCalls.length === 1 ? "" : "s"} exited non-zero during this session.`,
+        evidence: failedCalls.slice(0, 5).map((call) => `${call.exitCode}: ${call.command ?? call.tool}`),
+        suggestedFix: "Fix the first failing command or encode the correct setup/test command in project instructions before asking the agent to continue."
+      });
+    }
+
+    if (summary.tokenUsage?.contextWindowUsage !== undefined && summary.tokenUsage.contextWindowUsage >= 0.7) {
+      recs.push({
+        id: "codex-high-context",
+        severity: summary.tokenUsage.contextWindowUsage >= 0.9 ? "critical" : "warning",
+        title: "Codex context window is heavily used",
+        explanation: `The imported session used about ${Math.round(summary.tokenUsage.contextWindowUsage * 100)}% of the reported model context window.`,
+        evidence: [`totalTokens=${summary.tokenUsage.totalTokens}`, `modelContextWindow=${summary.tokenUsage.modelContextWindow}`],
+        suggestedFix: "Start a fresh focused session or summarize findings before continuing broad exploration."
+      });
+    }
+  }
+
   return recs;
 }
 
@@ -361,6 +613,7 @@ export async function analyzeRun(runDir: string): Promise<RunSummary> {
   const events = parseEvents(eventsRaw);
   const toolCalls = toolCallsFromEvents(events);
   const modelUsage = modelUsageFromEvents(events);
+  const tokenUsage = tokenUsageFromModelUsage(modelUsage);
   const phases = phasesFromEvents(events);
   const warnings = warningsFromEvents(events);
   const stats = diffStats(diff);
@@ -410,6 +663,7 @@ export async function analyzeRun(runDir: string): Promise<RunSummary> {
     timeline,
     toolCalls,
     modelUsage,
+    tokenUsage,
     phases,
     warnings,
     paths: manifest.paths

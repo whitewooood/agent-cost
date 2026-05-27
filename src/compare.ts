@@ -45,11 +45,39 @@ function formatBytesAbsolute(bytes: number): string {
   return `${(absolute / 1024 / 1024).toFixed(1)} MB`;
 }
 
+function formatNumberDelta(value: number): string {
+  return `${value > 0 ? "+" : ""}${value.toLocaleString()}`;
+}
+
+function formatRatio(value: number | undefined): string {
+  return value === undefined ? "n/a" : `${(value * 100).toFixed(1)}%`;
+}
+
+function formatRatioDelta(value: number): string {
+  return `${value > 0 ? "+" : ""}${(value * 100).toFixed(1)}pp`;
+}
+
+function failedToolCalls(summary: RunSummary): number {
+  return summary.toolCalls.filter((call) => call.exitCode !== undefined && call.exitCode !== 0).length;
+}
+
+function commandCount(summary: RunSummary): number {
+  return summary.toolCalls.filter((call) => call.command).length;
+}
+
 function delta(baseline: RunSummary, candidate: RunSummary): RunDelta {
   return {
     durationMs: candidate.durationMs - baseline.durationMs,
     outputBytes: candidate.metrics.outputBytes - baseline.metrics.outputBytes,
     estimatedOutputTokens: candidate.metrics.estimatedOutputTokens - baseline.metrics.estimatedOutputTokens,
+    inputTokens: (candidate.tokenUsage?.inputTokens ?? 0) - (baseline.tokenUsage?.inputTokens ?? 0),
+    cachedInputTokens: (candidate.tokenUsage?.cachedInputTokens ?? 0) - (baseline.tokenUsage?.cachedInputTokens ?? 0),
+    outputTokens: (candidate.tokenUsage?.outputTokens ?? 0) - (baseline.tokenUsage?.outputTokens ?? 0),
+    reasoningOutputTokens: (candidate.tokenUsage?.reasoningOutputTokens ?? 0) - (baseline.tokenUsage?.reasoningOutputTokens ?? 0),
+    totalTokens: (candidate.tokenUsage?.totalTokens ?? 0) - (baseline.tokenUsage?.totalTokens ?? 0),
+    cacheRatio: (candidate.tokenUsage?.cacheRatio ?? 0) - (baseline.tokenUsage?.cacheRatio ?? 0),
+    failedToolCalls: failedToolCalls(candidate) - failedToolCalls(baseline),
+    commandCount: commandCount(candidate) - commandCount(baseline),
     changedFiles: candidate.metrics.changedFiles - baseline.metrics.changedFiles,
     diffAddedLines: candidate.metrics.diffAddedLines - baseline.metrics.diffAddedLines,
     diffDeletedLines: candidate.metrics.diffDeletedLines - baseline.metrics.diffDeletedLines,
@@ -80,6 +108,30 @@ function describeChanges(baseline: RunSummary, candidate: RunSummary, runDelta: 
     improvements.push(`Captured terminal output decreased by ${formatBytesAbsolute(runDelta.outputBytes)}${outputPct ? ` (${Math.abs(outputPct).toFixed(1)}%)` : ""}.`);
   } else if (runDelta.outputBytes > 0) {
     regressions.push(`Captured terminal output increased by ${formatBytes(runDelta.outputBytes)}${outputPct ? ` (${outputPct.toFixed(1)}%)` : ""}.`);
+  }
+
+  if (runDelta.totalTokens < 0) {
+    improvements.push(`Total model tokens decreased by ${Math.abs(runDelta.totalTokens).toLocaleString()}.`);
+  } else if (runDelta.totalTokens > 0) {
+    regressions.push(`Total model tokens increased by ${runDelta.totalTokens.toLocaleString()}.`);
+  }
+
+  if (runDelta.cacheRatio > 0.01) {
+    improvements.push(`Cache ratio improved by ${formatRatioDelta(runDelta.cacheRatio)}.`);
+  } else if (runDelta.cacheRatio < -0.01) {
+    regressions.push(`Cache ratio decreased by ${formatRatioDelta(runDelta.cacheRatio)}.`);
+  }
+
+  if (runDelta.failedToolCalls < 0) {
+    improvements.push(`Failed tool calls decreased by ${Math.abs(runDelta.failedToolCalls)}.`);
+  } else if (runDelta.failedToolCalls > 0) {
+    regressions.push(`Failed tool calls increased by ${runDelta.failedToolCalls}.`);
+  }
+
+  if (runDelta.commandCount < 0) {
+    improvements.push(`Shell/tool command count decreased by ${Math.abs(runDelta.commandCount)}.`);
+  } else if (runDelta.commandCount > 0) {
+    regressions.push(`Shell/tool command count increased by ${runDelta.commandCount}.`);
   }
 
   if (runDelta.repeatedPatterns < 0) {
@@ -140,8 +192,45 @@ export function renderCompareHtml(summary: CompareSummary): string {
       "Est. output tokens",
       summary.baseline.metrics.estimatedOutputTokens.toLocaleString(),
       summary.candidate.metrics.estimatedOutputTokens.toLocaleString(),
-      `${summary.delta.estimatedOutputTokens > 0 ? "+" : ""}${summary.delta.estimatedOutputTokens.toLocaleString()}`
+      formatNumberDelta(summary.delta.estimatedOutputTokens)
     ),
+    ...(summary.baseline.tokenUsage || summary.candidate.tokenUsage
+      ? [
+          metricRow(
+            "Total model tokens",
+            (summary.baseline.tokenUsage?.totalTokens ?? 0).toLocaleString(),
+            (summary.candidate.tokenUsage?.totalTokens ?? 0).toLocaleString(),
+            formatNumberDelta(summary.delta.totalTokens)
+          ),
+          metricRow(
+            "Input tokens",
+            (summary.baseline.tokenUsage?.inputTokens ?? 0).toLocaleString(),
+            (summary.candidate.tokenUsage?.inputTokens ?? 0).toLocaleString(),
+            formatNumberDelta(summary.delta.inputTokens)
+          ),
+          metricRow(
+            "Cached input tokens",
+            (summary.baseline.tokenUsage?.cachedInputTokens ?? 0).toLocaleString(),
+            (summary.candidate.tokenUsage?.cachedInputTokens ?? 0).toLocaleString(),
+            formatNumberDelta(summary.delta.cachedInputTokens)
+          ),
+          metricRow(
+            "Output tokens",
+            (summary.baseline.tokenUsage?.outputTokens ?? 0).toLocaleString(),
+            (summary.candidate.tokenUsage?.outputTokens ?? 0).toLocaleString(),
+            formatNumberDelta(summary.delta.outputTokens)
+          ),
+          metricRow(
+            "Reasoning tokens",
+            (summary.baseline.tokenUsage?.reasoningOutputTokens ?? 0).toLocaleString(),
+            (summary.candidate.tokenUsage?.reasoningOutputTokens ?? 0).toLocaleString(),
+            formatNumberDelta(summary.delta.reasoningOutputTokens)
+          ),
+          metricRow("Cache ratio", formatRatio(summary.baseline.tokenUsage?.cacheRatio), formatRatio(summary.candidate.tokenUsage?.cacheRatio), formatRatioDelta(summary.delta.cacheRatio))
+        ]
+      : []),
+    metricRow("Failed tool calls", String(failedToolCalls(summary.baseline)), String(failedToolCalls(summary.candidate)), formatNumberDelta(summary.delta.failedToolCalls)),
+    metricRow("Command count", String(commandCount(summary.baseline)), String(commandCount(summary.candidate)), formatNumberDelta(summary.delta.commandCount)),
     metricRow("Changed files", String(summary.baseline.metrics.changedFiles), String(summary.candidate.metrics.changedFiles), `${summary.delta.changedFiles > 0 ? "+" : ""}${summary.delta.changedFiles}`),
     metricRow("Diff added", `+${summary.baseline.metrics.diffAddedLines}`, `+${summary.candidate.metrics.diffAddedLines}`, `${summary.delta.diffAddedLines > 0 ? "+" : ""}${summary.delta.diffAddedLines}`),
     metricRow("Diff deleted", `-${summary.baseline.metrics.diffDeletedLines}`, `-${summary.candidate.metrics.diffDeletedLines}`, `${summary.delta.diffDeletedLines > 0 ? "+" : ""}${summary.delta.diffDeletedLines}`),

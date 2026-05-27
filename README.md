@@ -52,6 +52,10 @@ agent-cost import codex-session <jsonl-path>
 - Import Codex archived session JSONL explicitly with
   `agent-cost import codex-session <jsonl-path>` to turn Codex token/tool
   telemetry into a normal agent-cost report.
+- For imported Codex sessions, show a token summary, cache ratio, context-window
+  usage, last-turn token metrics, merged tool calls by call id, and Codex waste
+  patterns such as failed commands, repeated commands, low cache ratio, and high
+  tool output.
 - Keep all source code, prompts, and traces local by default.
 
 ## Non-Goals For v0
@@ -118,4 +122,7 @@ agent-cost import codex-session ~/.codex/archived_sessions/session.jsonl
 
 The import command is explicit on purpose. It does not guess which Codex session
 belongs to a wrapped run. Imported sessions produce normal `report.json` and
-`report.html` files with model usage and tool-call tables.
+`report.html` files with model usage, token summary, cache/context metrics, and
+merged tool-call tables. `agent-cost compare` also shows token, cache-ratio,
+failed-tool, and command-count deltas when the compared runs include Codex
+telemetry.

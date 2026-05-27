@@ -32,6 +32,7 @@ agent-cost import codex-session <jsonl-path>
 - 支持 `agent-cost report --share-safe`，隐藏本机路径、命令参数、日志预览、文件路径和证据文本。
 - 支持 `--adapter <id>` 显式选择 adapter，并通过 `agent-cost adapters` 查看能力。
 - 支持 `agent-cost import codex-session <jsonl-path>` 显式导入 Codex archived session，把 token/tool telemetry 转成普通 agent-cost 报告。
+- 对导入的 Codex session，报告会展示 token 摘要、cache ratio、context window 使用率、last-turn token 指标、按 call id 合并后的工具调用，以及失败命令、重复命令、低缓存比例、高工具输出等 Codex 专属 waste patterns。
 - 给出基于证据的浪费模式建议，例如重复输出、无 diff 大量输出、失败命令、长时间无输出等。
 - 默认所有数据只保存在本地。
 
@@ -92,3 +93,4 @@ agent-cost import codex-session ~/.codex/archived_sessions/session.jsonl
 ```
 
 这个命令要求显式传入 session 文件，不会猜测某次 wrapped run 对应哪个 Codex session。导入后会生成普通的 `report.json` 和 `report.html`，包含 model usage 和 tool-call 表格。
+报告还会把同一个 call id 下的 `function_call`、`exec_command_end`、`function_call_output` 合并成一条工具调用，并展示 token/cache/context 指标。`agent-cost compare` 在两次 run 都有 Codex telemetry 时，会额外展示 token、cache ratio、失败工具调用数和命令数的变化。

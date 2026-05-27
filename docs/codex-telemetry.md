@@ -86,6 +86,28 @@ Current behavior:
 | `response_item.payload.type = "function_call_output"` | `tool_result` event with call id and output preview metadata |
 | unsupported or malformed record | `warning` event; import continues |
 
+## Report Intelligence
+
+Imported Codex sessions now get a Codex-specific layer on top of the normalized
+events:
+
+- `token_count` events are treated as cumulative Codex totals. The report token
+  summary uses the latest cumulative event for total/input/cached/output/
+  reasoning token counts, cache ratio, context-window usage, and last-turn
+  metrics.
+- `function_call`, `exec_command_end`, and `function_call_output` records with
+  the same `call_id` are merged into one tool-call summary. The merged row keeps
+  the tool name, parsed command, cwd, duration, exit code, status, output byte
+  count, and output preview when available.
+- Codex waste patterns are derived from the merged telemetry: high context-window
+  usage, low cache ratio, failed shell commands, repeated shell commands, high
+  output per tool call, and many read-only commands without a git diff.
+- Share-safe reports redact command text, cwd, output previews, source paths,
+  local file paths, and evidence strings before writing `report.share.json` and
+  `report.share.html`.
+- Run comparisons include token, cache-ratio, failed-tool-call, and command-count
+  deltas when either side has imported Codex token telemetry.
+
 The import is explicit on purpose:
 
 ```bash

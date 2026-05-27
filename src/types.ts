@@ -125,6 +125,7 @@ export interface RunSummary {
   timeline: TimelinePoint[];
   toolCalls: ToolCallSummary[];
   modelUsage: ModelUsageSummary[];
+  tokenUsage?: TokenUsageSummary;
   phases: PhaseSummary[];
   warnings: WarningSummary[];
   wastePatterns: WastePattern[];
@@ -136,9 +137,16 @@ export interface ToolCallSummary {
   id: string;
   ts: string;
   tool: string;
+  callId?: string;
   command?: string;
+  cwd?: string;
   durationMs?: number;
   exitCode?: number;
+  status?: string;
+  stdoutBytes?: number;
+  stderrBytes?: number;
+  outputBytes?: number;
+  preview?: string;
   source: string;
 }
 
@@ -152,8 +160,36 @@ export interface ModelUsageSummary {
   cachedInputTokens?: number;
   reasoningOutputTokens?: number;
   totalTokens?: number;
+  modelContextWindow?: number;
+  lastInputTokens?: number;
+  lastOutputTokens?: number;
+  lastCachedInputTokens?: number;
+  lastReasoningOutputTokens?: number;
+  lastTotalTokens?: number;
   estimatedUsd?: number;
   source: string;
+}
+
+export interface TokenUsageSummary {
+  provider?: string;
+  model?: string;
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  reasoningOutputTokens: number;
+  totalTokens: number;
+  cacheRatio?: number;
+  modelContextWindow?: number;
+  contextWindowUsage?: number;
+  lastInputTokens?: number;
+  lastCachedInputTokens?: number;
+  lastOutputTokens?: number;
+  lastReasoningOutputTokens?: number;
+  lastTotalTokens?: number;
+  eventCount: number;
+  source: string;
+  latestEventId?: string;
+  latestEventTs?: string;
 }
 
 export interface PhaseSummary {
@@ -208,6 +244,14 @@ export interface RunDelta {
   durationMs: number;
   outputBytes: number;
   estimatedOutputTokens: number;
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  reasoningOutputTokens: number;
+  totalTokens: number;
+  cacheRatio: number;
+  failedToolCalls: number;
+  commandCount: number;
   changedFiles: number;
   diffAddedLines: number;
   diffDeletedLines: number;

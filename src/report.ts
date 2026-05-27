@@ -27,6 +27,14 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+function formatNumber(value: number | undefined): string {
+  return value === undefined ? "" : value.toLocaleString();
+}
+
+function formatPercent(value: number | undefined): string {
+  return value === undefined ? "" : `${(value * 100).toFixed(1)}%`;
+}
+
 function severityClass(recommendation: Recommendation): string {
   return `rec rec-${recommendation.severity}`;
 }
@@ -63,7 +71,9 @@ export function makeShareSafeSummary(summary: RunSummary): RunSummary {
     },
     toolCalls: summary.toolCalls.map((call) => ({
       ...call,
-      command: call.command ? "[redacted command]" : undefined
+      command: call.command ? "[redacted command]" : undefined,
+      cwd: call.cwd ? "[redacted cwd]" : undefined,
+      preview: call.preview ? "[redacted output preview]" : undefined
     })),
     wastePatterns: summary.wastePatterns.map((pattern) => ({
       ...pattern,
@@ -140,16 +150,35 @@ export function renderHtmlReport(inputSummary: RunSummary, options: ReportOption
   const usageRows = summary.modelUsage
     .map(
       (usage) =>
-        `<tr><td>${escapeHtml(usage.provider ?? "")}</td><td>${escapeHtml(usage.model ?? "")}</td><td>${usage.inputTokens ?? ""}</td><td>${usage.cachedInputTokens ?? ""}</td><td>${usage.outputTokens ?? ""}</td><td>${usage.reasoningOutputTokens ?? ""}</td><td>${usage.totalTokens ?? ""}</td></tr>`
+        `<tr><td>${escapeHtml(usage.provider ?? "")}</td><td>${escapeHtml(usage.model ?? "")}</td><td>${formatNumber(usage.inputTokens)}</td><td>${formatNumber(usage.cachedInputTokens)}</td><td>${formatNumber(usage.outputTokens)}</td><td>${formatNumber(usage.reasoningOutputTokens)}</td><td>${formatNumber(usage.totalTokens)}</td><td>${formatNumber(usage.modelContextWindow)}</td><td>${formatNumber(usage.lastTotalTokens)}</td></tr>`
     )
     .join("");
   const toolRows = summary.toolCalls
     .slice(0, 30)
     .map(
       (call) =>
-        `<tr><td>${escapeHtml(call.tool)}</td><td><code>${escapeHtml(call.command ?? "")}</code></td><td>${call.durationMs ?? ""}</td><td>${call.exitCode ?? ""}</td><td>${escapeHtml(call.source)}</td></tr>`
+        `<tr><td>${escapeHtml(call.tool)}</td><td><code>${escapeHtml(call.command ?? "")}</code></td><td><code>${escapeHtml(call.cwd ?? "")}</code></td><td>${call.durationMs ?? ""}</td><td>${call.exitCode ?? ""}</td><td>${escapeHtml(call.status ?? "")}</td><td>${call.outputBytes ? escapeHtml(formatBytes(call.outputBytes)) : ""}</td><td><code>${escapeHtml(call.preview ?? "")}</code></td><td>${escapeHtml(call.source)}</td></tr>`
     )
     .join("");
+  const tokenUsage = summary.tokenUsage;
+  const tokenSection = tokenUsage
+    ? `
+    <h2>Codex Token Summary</h2>
+    <section class="grid" aria-label="Token usage metrics">
+      <div class="metric"><span>Total Tokens</span><strong>${tokenUsage.totalTokens.toLocaleString()}</strong></div>
+      <div class="metric"><span>Input Tokens</span><strong>${tokenUsage.inputTokens.toLocaleString()}</strong></div>
+      <div class="metric"><span>Cached Input</span><strong>${tokenUsage.cachedInputTokens.toLocaleString()}</strong></div>
+      <div class="metric"><span>Cache Ratio</span><strong>${escapeHtml(formatPercent(tokenUsage.cacheRatio)) || "n/a"}</strong></div>
+      <div class="metric"><span>Output Tokens</span><strong>${tokenUsage.outputTokens.toLocaleString()}</strong></div>
+      <div class="metric"><span>Reasoning Tokens</span><strong>${tokenUsage.reasoningOutputTokens.toLocaleString()}</strong></div>
+      <div class="metric"><span>Context Window</span><strong>${formatNumber(tokenUsage.modelContextWindow) || "n/a"}</strong></div>
+      <div class="metric"><span>Context Used</span><strong>${escapeHtml(formatPercent(tokenUsage.contextWindowUsage)) || "n/a"}</strong></div>
+      <div class="metric"><span>Last Turn Total</span><strong>${formatNumber(tokenUsage.lastTotalTokens) || "n/a"}</strong></div>
+      <div class="metric"><span>Last Turn Input</span><strong>${formatNumber(tokenUsage.lastInputTokens) || "n/a"}</strong></div>
+      <div class="metric"><span>Last Turn Cached</span><strong>${formatNumber(tokenUsage.lastCachedInputTokens) || "n/a"}</strong></div>
+      <div class="metric"><span>Usage Events</span><strong>${tokenUsage.eventCount}</strong></div>
+    </section>`
+    : "";
 
   return `<!doctype html>
 <html lang="en">
@@ -319,6 +348,8 @@ export function renderHtmlReport(inputSummary: RunSummary, options: ReportOption
       <div class="metric"><span>Warnings</span><strong>${summary.metrics.warnings}</strong></div>
     </section>
 
+    ${tokenSection}
+
     <h2>Top Waste Patterns</h2>
     ${
       wasteRows
@@ -339,14 +370,14 @@ export function renderHtmlReport(inputSummary: RunSummary, options: ReportOption
     <h2>Model Usage</h2>
     ${
       usageRows
-        ? `<table><thead><tr><th>Provider</th><th>Model</th><th>Input</th><th>Cached</th><th>Output</th><th>Reasoning</th><th>Total</th></tr></thead><tbody>${usageRows}</tbody></table>`
+        ? `<table><thead><tr><th>Provider</th><th>Model</th><th>Input</th><th>Cached</th><th>Output</th><th>Reasoning</th><th>Total</th><th>Context Window</th><th>Last Total</th></tr></thead><tbody>${usageRows}</tbody></table>`
         : '<section class="panel"><p>No model usage events were captured.</p></section>'
     }
 
     <h2>Tool Calls</h2>
     ${
       toolRows
-        ? `<table><thead><tr><th>Tool</th><th>Command</th><th>Duration ms</th><th>Exit</th><th>Source</th></tr></thead><tbody>${toolRows}</tbody></table>`
+        ? `<table><thead><tr><th>Tool</th><th>Command</th><th>Cwd</th><th>Duration ms</th><th>Exit</th><th>Status</th><th>Output</th><th>Preview</th><th>Source</th></tr></thead><tbody>${toolRows}</tbody></table>`
         : '<section class="panel"><p>No tool call events were captured.</p></section>'
     }
 

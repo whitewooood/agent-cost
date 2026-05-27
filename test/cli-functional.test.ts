@@ -207,6 +207,7 @@ test("analyzer normalizes tool, model, phase, and warning events", async () => {
 test("imports synthetic Codex archived session JSONL into a normal reportable run", async () => {
   const cwd = await createGitFixture();
   const fixturePath = join(cwd, "codex-session.jsonl");
+  const highOutput = "x".repeat(120_000);
   const records = [
     {
       timestamp: "2026-05-27T01:00:00.000Z",
@@ -247,30 +248,134 @@ test("imports synthetic Codex archived session JSONL into a normal reportable ru
     },
     {
       timestamp: "2026-05-27T01:00:03.000Z",
+      type: "response_item",
+      payload: {
+        type: "function_call",
+        name: "exec_command",
+        arguments: JSON.stringify({ cmd: "npm test", workdir: "/tmp/project" }),
+        call_id: "call-2"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:04.000Z",
+      type: "event_msg",
+      payload: {
+        type: "exec_command_end",
+        call_id: "call-2",
+        command: ["/bin/zsh", "-lc", "npm test"],
+        cwd: "/tmp/project",
+        stdout: "",
+        stderr: "failed\n",
+        aggregated_output: "failed\n",
+        exit_code: 1,
+        duration: { secs: 0, nanos: 500000000 },
+        status: "completed"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:05.000Z",
+      type: "response_item",
+      payload: {
+        type: "function_call",
+        name: "exec_command",
+        arguments: JSON.stringify({ cmd: "rg TODO", workdir: "/tmp/project" }),
+        call_id: "call-3"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:06.000Z",
+      type: "event_msg",
+      payload: {
+        type: "exec_command_end",
+        call_id: "call-3",
+        command: ["/bin/zsh", "-lc", "rg TODO"],
+        cwd: "/tmp/project",
+        stdout: highOutput,
+        stderr: "",
+        aggregated_output: highOutput,
+        exit_code: 0,
+        duration: { secs: 2, nanos: 0 },
+        status: "completed"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:07.000Z",
+      type: "response_item",
+      payload: {
+        type: "function_call",
+        name: "exec_command",
+        arguments: JSON.stringify({ cmd: "ls src", workdir: "/tmp/project" }),
+        call_id: "call-4"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:08.000Z",
+      type: "event_msg",
+      payload: {
+        type: "exec_command_end",
+        call_id: "call-4",
+        command: ["/bin/zsh", "-lc", "ls src"],
+        cwd: "/tmp/project",
+        stdout: "index.ts\n",
+        stderr: "",
+        aggregated_output: "index.ts\n",
+        exit_code: 0,
+        duration: { secs: 0, nanos: 100000000 },
+        status: "completed"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:09.000Z",
+      type: "response_item",
+      payload: {
+        type: "function_call",
+        name: "exec_command",
+        arguments: JSON.stringify({ cmd: "git status --short", workdir: "/tmp/project" }),
+        call_id: "call-5"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:10.000Z",
+      type: "event_msg",
+      payload: {
+        type: "exec_command_end",
+        call_id: "call-5",
+        command: ["/bin/zsh", "-lc", "git status --short"],
+        cwd: "/tmp/project",
+        stdout: "",
+        stderr: "",
+        aggregated_output: "",
+        exit_code: 0,
+        duration: { secs: 0, nanos: 120000000 },
+        status: "completed"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:11.000Z",
       type: "event_msg",
       payload: {
         type: "token_count",
         info: {
           total_token_usage: {
-            input_tokens: 100,
-            cached_input_tokens: 20,
-            output_tokens: 12,
-            reasoning_output_tokens: 4,
-            total_tokens: 112
+            input_tokens: 1000,
+            cached_input_tokens: 100,
+            output_tokens: 150,
+            reasoning_output_tokens: 50,
+            total_tokens: 1200
           },
           last_token_usage: {
-            input_tokens: 10,
-            cached_input_tokens: 2,
-            output_tokens: 3,
-            reasoning_output_tokens: 1,
-            total_tokens: 13
+            input_tokens: 180,
+            cached_input_tokens: 20,
+            output_tokens: 15,
+            reasoning_output_tokens: 5,
+            total_tokens: 200
           },
-          model_context_window: 258400
+          model_context_window: 1600
         }
       }
     },
     {
-      timestamp: "2026-05-27T01:00:04.000Z",
+      timestamp: "2026-05-27T01:00:12.000Z",
       type: "response_item",
       payload: {
         type: "function_call_output",
@@ -279,7 +384,7 @@ test("imports synthetic Codex archived session JSONL into a normal reportable ru
       }
     },
     {
-      timestamp: "2026-05-27T01:00:05.000Z",
+      timestamp: "2026-05-27T01:00:13.000Z",
       type: "event_msg",
       payload: { type: "unsupported_event" }
     }
@@ -297,20 +402,125 @@ test("imports synthetic Codex archived session JSONL into a normal reportable ru
   assert.equal(report.adapter.selected, "codex");
   assert.equal(report.import.source, "codex-session");
   assert.equal(report.import.sessionId, "session-123");
-  assert.equal(report.import.recordsRead, 7);
-  assert.equal(report.import.recordsImported, 5);
+  assert.equal(report.import.recordsRead, 15);
+  assert.equal(report.import.recordsImported, 13);
   assert.equal(report.import.recordsSkipped, 2);
   assert.equal(report.metrics.modelUsageEvents, 1);
-  assert.equal(report.modelUsage[0].inputTokens, 100);
-  assert.equal(report.modelUsage[0].cachedInputTokens, 20);
-  assert.equal(report.modelUsage[0].reasoningOutputTokens, 4);
-  assert.equal(report.metrics.toolCalls, 3);
+  assert.equal(report.modelUsage[0].inputTokens, 1000);
+  assert.equal(report.modelUsage[0].cachedInputTokens, 100);
+  assert.equal(report.modelUsage[0].reasoningOutputTokens, 50);
+  assert.equal(report.modelUsage[0].lastTotalTokens, 200);
+  assert.equal(report.tokenUsage.totalTokens, 1200);
+  assert.equal(report.tokenUsage.cacheRatio, 0.1);
+  assert.equal(report.tokenUsage.contextWindowUsage, 0.75);
+  assert.equal(report.tokenUsage.lastTotalTokens, 200);
+  assert.equal(report.metrics.toolCalls, 5);
   assert.equal(report.toolCalls.some((call: any) => call.command === "npm test"), true);
   assert.equal(report.toolCalls.some((call: any) => call.exitCode === 0 && call.durationMs === 1500), true);
+  assert.equal(report.toolCalls.some((call: any) => call.tool === "function_call_output"), false);
+  assert.equal(report.toolCalls.some((call: any) => call.exitCode === 1), true);
+  assert.equal(report.toolCalls.some((call: any) => call.command === "rg TODO" && call.outputBytes === 120000), true);
+  assert.equal(report.wastePatterns.some((pattern: any) => pattern.id === "codex-high-context-usage"), true);
+  assert.equal(report.wastePatterns.some((pattern: any) => pattern.id === "codex-low-cache-ratio"), true);
+  assert.equal(report.wastePatterns.some((pattern: any) => pattern.id === "codex-failed-tool-call"), true);
+  assert.equal(report.wastePatterns.some((pattern: any) => pattern.id === "codex-repeated-shell-command"), true);
+  assert.equal(report.wastePatterns.some((pattern: any) => pattern.id === "codex-high-tool-output"), true);
+  assert.equal(report.wastePatterns.some((pattern: any) => pattern.id === "codex-read-only-no-diff"), true);
   assert.equal(report.metrics.warnings, 2);
   assert.equal(shareSafe.import.sourcePath, "[redacted source path]");
   assert.equal(shareSafe.toolCalls.some((call: any) => call.command === "[redacted command]"), true);
+  assert.equal(shareSafe.toolCalls.some((call: any) => call.cwd === "[redacted cwd]"), true);
+  assert.equal(shareSafe.toolCalls.some((call: any) => call.preview === "[redacted output preview]"), true);
   assert.match(eventsRaw, /model_usage/);
   assert.match(eventsRaw, /tool_result/);
   assert.match(eventsRaw, /Skipped malformed JSONL record/);
+});
+
+test("compare includes Codex token and merged tool-call deltas", async () => {
+  const cwd = await createGitFixture();
+  const baselinePath = join(cwd, "codex-baseline.jsonl");
+  const candidatePath = join(cwd, "codex-candidate.jsonl");
+
+  const makeRecords = (sessionId: string, totalTokens: number, inputTokens: number, cachedInputTokens: number, exitCodes: number[]) => [
+    {
+      timestamp: "2026-05-27T02:00:00.000Z",
+      type: "session_meta",
+      payload: { id: sessionId, cwd: "/tmp/project", originator: "Codex Desktop", model_provider: "openai" }
+    },
+    ...exitCodes.flatMap((exitCode, index) => [
+      {
+        timestamp: `2026-05-27T02:00:0${index + 1}.000Z`,
+        type: "response_item",
+        payload: {
+          type: "function_call",
+          name: "exec_command",
+          arguments: JSON.stringify({ cmd: "npm test", workdir: "/tmp/project" }),
+          call_id: `${sessionId}-call-${index + 1}`
+        }
+      },
+      {
+        timestamp: `2026-05-27T02:00:1${index + 1}.000Z`,
+        type: "event_msg",
+        payload: {
+          type: "exec_command_end",
+          call_id: `${sessionId}-call-${index + 1}`,
+          command: ["/bin/zsh", "-lc", "npm test"],
+          cwd: "/tmp/project",
+          stdout: exitCode === 0 ? "ok\n" : "",
+          stderr: exitCode === 0 ? "" : "failed\n",
+          aggregated_output: exitCode === 0 ? "ok\n" : "failed\n",
+          exit_code: exitCode,
+          duration: { secs: 1, nanos: 0 },
+          status: "completed"
+        }
+      }
+    ]),
+    {
+      timestamp: "2026-05-27T02:00:20.000Z",
+      type: "event_msg",
+      payload: {
+        type: "token_count",
+        info: {
+          total_token_usage: {
+            input_tokens: inputTokens,
+            cached_input_tokens: cachedInputTokens,
+            output_tokens: totalTokens - inputTokens,
+            reasoning_output_tokens: 0,
+            total_tokens: totalTokens
+          },
+          last_token_usage: {
+            input_tokens: Math.round(inputTokens / 10),
+            cached_input_tokens: Math.round(cachedInputTokens / 10),
+            output_tokens: 10,
+            reasoning_output_tokens: 0,
+            total_tokens: 100
+          },
+          model_context_window: 4000
+        }
+      }
+    }
+  ];
+
+  await writeFile(baselinePath, `${makeRecords("baseline", 1100, 1000, 100, [1, 0]).map((record) => JSON.stringify(record)).join("\n")}\n`, "utf8");
+  await writeFile(candidatePath, `${makeRecords("candidate", 680, 600, 300, [0]).map((record) => JSON.stringify(record)).join("\n")}\n`, "utf8");
+
+  await run(process.execPath, [cliPath, "import", "codex-session", baselinePath], cwd);
+  const baselineRun = await latestRunId(cwd);
+  await run(process.execPath, [cliPath, "import", "codex-session", candidatePath], cwd);
+  const candidateRun = await latestRunId(cwd);
+  await run(process.execPath, [cliPath, "compare", baselineRun, candidateRun], cwd);
+
+  const compareDirs = (await readdir(join(cwd, ".agent-cost", "compares"))).sort();
+  const compareReport = JSON.parse(
+    await readFile(join(cwd, ".agent-cost", "compares", compareDirs.at(-1)!, "compare.json"), "utf8")
+  ) as any;
+
+  assert.equal(compareReport.delta.totalTokens, -420);
+  assert.equal(compareReport.delta.inputTokens, -400);
+  assert.equal(compareReport.delta.cachedInputTokens, 200);
+  assert.equal(compareReport.delta.failedToolCalls, -1);
+  assert.equal(compareReport.delta.commandCount, -1);
+  assert.equal(compareReport.delta.cacheRatio > 0.39 && compareReport.delta.cacheRatio < 0.41, true);
+  assert.equal(compareReport.improvements.some((item: string) => item.includes("Total model tokens decreased")), true);
+  assert.equal(compareReport.improvements.some((item: string) => item.includes("Failed tool calls decreased")), true);
 });
