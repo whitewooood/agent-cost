@@ -50,6 +50,7 @@ export async function runCommand(command: string[], cwd = process.cwd()): Promis
 
   const startedAt = new Date();
   const gitBefore = await snapshotGit(cwd);
+  const diffBefore = await getGitDiff(cwd);
   const manifest: RunManifest = {
     schemaVersion: 1,
     runId,
@@ -63,6 +64,7 @@ export async function runCommand(command: string[], cwd = process.cwd()): Promis
 
   await writeFile(join(runDir, "manifest.json"), JSON.stringify(manifest, null, 2), "utf8");
   await writeFile(join(runDir, "git-before.txt"), gitBefore.status ?? "", "utf8");
+  await writeFile(join(runDir, "diff-before.patch"), diffBefore, "utf8");
   await eventWriter.write("run_started", {
     command,
     cwd,
@@ -128,8 +130,10 @@ export async function runCommand(command: string[], cwd = process.cwd()): Promis
 
   const finishedAt = new Date();
   const gitAfter = await snapshotGit(cwd);
-  const diff = await getGitDiff(cwd);
+  const diffAfter = await getGitDiff(cwd);
+  const diff = diffBefore === diffAfter ? "" : diffAfter;
   await writeFile(join(runDir, "git-after.txt"), gitAfter.status ?? "", "utf8");
+  await writeFile(join(runDir, "diff-after.patch"), diffAfter, "utf8");
   await writeFile(join(runDir, "diff.patch"), diff, "utf8");
 
   manifest.finishedAt = finishedAt.toISOString();
