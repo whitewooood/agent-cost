@@ -1,5 +1,7 @@
 # Agent Cost Profiler
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 Agent Cost Profiler is a local-first cost and behavior profiler for AI coding
 agents. It shows where an agent spent tokens, time, tool calls, retries, and
 context budget during a coding task.
@@ -49,6 +51,11 @@ agent-cost report .agent-cost/runs/latest
 ## Architecture
 
 See [docs/architecture.md](docs/architecture.md).
+
+## Documentation Languages
+
+Project-facing documentation should be maintained in English and Simplified
+Chinese. See [docs/i18n.md](docs/i18n.md) for the documentation language policy.
 
 ## Development
 

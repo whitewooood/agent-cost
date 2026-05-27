@@ -1,0 +1,55 @@
+# Agent Cost Profiler
+
+[English](README.md) | [简体中文](README.zh-CN.md)
+
+Agent Cost Profiler 是一个本地优先的 AI 编程代理成本与行为分析工具。它用来回答一个很具体的问题：
+
+> 为什么一个很小的任务，会消耗这么多上下文、时间和钱？
+
+## 产品判断
+
+AI 编程代理正在变成开发基础设施，但它们的成本结构仍然不透明。开发者通常只能看到最终 diff，却很难看到产生这个 diff 的过程里发生了什么：重复读取文件、巨大上下文、低价值工具调用、失败重试、重复日志、模型切换。
+
+这个项目的第一版目标是用一条命令把这些行为记录下来：
+
+```bash
+agent-cost run -- codex "fix the failing test"
+agent-cost report
+```
+
+## MVP 范围
+
+- 包装任意 agent 或命令并采集一次运行 trace。
+- 记录运行时长、退出码、stdout、stderr、事件 JSONL、git 前后状态和 diff。
+- 在无法拿到真实 token usage 时，用输出体积估算 token 规模。
+- 生成本地 HTML 和 JSON 报告。
+- 给出基于证据的浪费模式建议，例如重复输出、无 diff 大量输出、失败命令等。
+- 默认所有数据只保存在本地。
+
+## v0 非目标
+
+- 不做 SaaS 仪表盘。
+- 不一开始深度适配所有 agent。
+- 不承诺闭源工具的精确 token 统计。
+- 不控制 agent 行为；v0 只观察和报告。
+
+## 架构
+
+见 [docs/architecture.md](docs/architecture.md)。
+
+## 文档语言
+
+面向项目使用者和贡献者的文档应同时维护英文和简体中文。具体规则见 [docs/i18n.md](docs/i18n.md)。
+
+## 开发
+
+```bash
+npm install
+npm run build
+node dist/cli.js doctor
+node dist/cli.js run -- node -e "console.log('hello from agent-cost')"
+node dist/cli.js report
+```
+
+运行记录会生成在 `.agent-cost/runs/` 下，并且默认被 git 忽略。
+
