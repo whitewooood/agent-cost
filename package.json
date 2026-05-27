@@ -1,0 +1,36 @@
+{
+  "name": "agent-cost",
+  "version": "0.0.0",
+  "description": "Local-first cost and behavior profiler for AI coding agents.",
+  "type": "module",
+  "bin": {
+    "agent-cost": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "docs"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/cli.ts",
+    "start": "node dist/cli.js",
+    "check": "npm run build"
+  },
+  "keywords": [
+    "ai-agents",
+    "coding-agent",
+    "developer-tools",
+    "llm-observability",
+    "token-cost",
+    "codex",
+    "claude-code"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0"
+  }
+}
+
