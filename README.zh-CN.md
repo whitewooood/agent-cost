@@ -3,7 +3,7 @@
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/whitewooood/agent-cost/actions/workflows/ci.yml/badge.svg)](https://github.com/whitewooood/agent-cost/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/@whitewoood/agent-cost.svg)](https://www.npmjs.com/package/@whitewoood/agent-cost)
+[![GitHub release](https://img.shields.io/github/v/release/whitewooood/agent-cost?include_prereleases)](https://github.com/whitewooood/agent-cost/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Agent Cost Profiler 是一个本地优先的 AI 编程代理 token、context 和 tool-call 分析工具。
@@ -29,20 +29,30 @@ node dist/cli.js report --share-safe
 
 ## 安装
 
-从当前仓库使用：
+从 GitHub 源码使用：
 
 ```bash
+git clone https://github.com/whitewooood/agent-cost.git
+cd agent-cost
 npm install
 npm run build
-node dist/cli.js doctor
+npm link
+agent-cost doctor
 ```
 
-npm 发布后的目标用法：
+不做全局 link 时：
 
 ```bash
-npx @whitewoood/agent-cost doctor
-npx @whitewoood/agent-cost run -- npm test
-npx @whitewoood/agent-cost report
+node dist/cli.js doctor
+node dist/cli.js run -- npm test
+node dist/cli.js report
+```
+
+GitHub release tarball 也可以本地安装：
+
+```bash
+npm install -g ./whitewoood-agent-cost-0.1.0.tgz
+agent-cost doctor
 ```
 
 ## 它能看到什么

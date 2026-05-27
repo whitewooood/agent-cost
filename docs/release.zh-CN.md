@@ -7,7 +7,7 @@
 - Version: `0.1.0`
 - Tag: `v0.1.0`
 - Date: `2026-05-27`
-- Package name: `@whitewoood/agent-cost`
+- Distribution: GitHub source and release tarball
 
 ## 本地发布门禁
 
@@ -24,7 +24,6 @@ node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-impr
 IMPROVED_RUN=$(node -e 'console.log(require("./.agent-cost/latest.json").runId)')
 node dist/cli.js compare "$BASELINE_RUN" "$IMPROVED_RUN"
 npm pack --dry-run
-npm publish --dry-run --registry https://registry.npmjs.org/
 ```
 
 ## GitHub 设置
@@ -53,27 +52,30 @@ git push origin v0.1.0
 }
 ```
 
-然后在发布前重新跑本地发布门禁。
+然后在发布 GitHub release 前重新跑本地发布门禁。
 
-## npm 发布
+## GitHub Release
 
-发布前需要重新检查包名：
-
-```bash
-npm view @whitewoood/agent-cost name version description --json
-```
-
-如果仍然返回 404，登录并发布：
+生成 release tarball：
 
 ```bash
-npm adduser
-npm whoami
-npm publish --dry-run --registry https://registry.npmjs.org/
-npm publish --access public --registry https://registry.npmjs.org/
+npm pack
 ```
 
-使用 scoped package 是因为 npm 拦截了未 scoped 的 `agent-cost`，认为它和已有包
-`agentcost` 过于相似。安装后的 binary 仍然叫 `agent-cost`。
+把生成的 `whitewoood-agent-cost-0.1.0.tgz` 上传到 `v0.1.0` 的 GitHub
+release。
+
+用户可以下载后本地安装：
+
+```bash
+npm install -g ./whitewoood-agent-cost-0.1.0.tgz
+agent-cost doctor
+```
+
+npm registry 发布是可选项，不应阻塞 GitHub-first release。如果以后再做 npm，
+scoped package name 仍然是 `@whitewoood/agent-cost`，因为 npm 拦截了未
+scoped 的 `agent-cost`，认为它和已有包 `agentcost` 过于相似。安装后的
+binary 仍然叫 `agent-cost`。
 
 ## Release Notes
 

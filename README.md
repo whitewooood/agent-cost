@@ -3,7 +3,7 @@
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/whitewooood/agent-cost/actions/workflows/ci.yml/badge.svg)](https://github.com/whitewooood/agent-cost/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/@whitewoood/agent-cost.svg)](https://www.npmjs.com/package/@whitewoood/agent-cost)
+[![GitHub release](https://img.shields.io/github/v/release/whitewooood/agent-cost?include_prereleases)](https://github.com/whitewooood/agent-cost/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Local-first token, context, and tool-call profiler for AI coding agents.
@@ -32,20 +32,30 @@ read your real `~/.codex` data.
 
 ## Install
 
-From this repository:
+From GitHub source:
 
 ```bash
+git clone https://github.com/whitewooood/agent-cost.git
+cd agent-cost
 npm install
 npm run build
-node dist/cli.js doctor
+npm link
+agent-cost doctor
 ```
 
-After npm publication, the intended usage is:
+Without global linking:
 
 ```bash
-npx @whitewoood/agent-cost doctor
-npx @whitewoood/agent-cost run -- npm test
-npx @whitewoood/agent-cost report
+node dist/cli.js doctor
+node dist/cli.js run -- npm test
+node dist/cli.js report
+```
+
+GitHub release tarballs can also be installed locally:
+
+```bash
+npm install -g ./whitewoood-agent-cost-0.1.0.tgz
+agent-cost doctor
 ```
 
 ## What It Shows

@@ -7,7 +7,7 @@ This checklist is for the first public release.
 - Version: `0.1.0`
 - Tag: `v0.1.0`
 - Date: `2026-05-27`
-- Package name: `@whitewoood/agent-cost`
+- Distribution: GitHub source and release tarball
 
 ## Local Gate
 
@@ -24,7 +24,6 @@ node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-impr
 IMPROVED_RUN=$(node -e 'console.log(require("./.agent-cost/latest.json").runId)')
 node dist/cli.js compare "$BASELINE_RUN" "$IMPROVED_RUN"
 npm pack --dry-run
-npm publish --dry-run --registry https://registry.npmjs.org/
 ```
 
 ## GitHub Setup
@@ -53,28 +52,31 @@ Package metadata should point at:
 }
 ```
 
-Then run the local gate again before publishing.
+Then run the local gate again before publishing the GitHub release.
 
-## npm Publish
+## GitHub Release
 
-The package name should be checked immediately before publishing:
-
-```bash
-npm view @whitewoood/agent-cost name version description --json
-```
-
-If it still returns 404, log in and publish:
+Create the release tarball:
 
 ```bash
-npm adduser
-npm whoami
-npm publish --dry-run --registry https://registry.npmjs.org/
-npm publish --access public --registry https://registry.npmjs.org/
+npm pack
 ```
 
-The package is scoped because npm blocks the unscoped `agent-cost` name as too
-similar to an existing package named `agentcost`. The installed binary remains
-`agent-cost`.
+Attach the generated `whitewoood-agent-cost-0.1.0.tgz` to the GitHub release for
+`v0.1.0`.
+
+Release users can install the asset locally:
+
+```bash
+npm install -g ./whitewoood-agent-cost-0.1.0.tgz
+agent-cost doctor
+```
+
+npm registry publication is optional and should not block GitHub-first releases.
+If it is revisited later, the scoped package name remains
+`@whitewoood/agent-cost` because npm blocks the unscoped `agent-cost` name as
+too similar to an existing package named `agentcost`. The installed binary
+remains `agent-cost`.
 
 ## Release Notes
 

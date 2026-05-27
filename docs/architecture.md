@@ -386,7 +386,9 @@ begin to grow.
 Suggested implementation:
 
 - TypeScript for v0 speed and ecosystem fit.
-- Node.js CLI distributed through npm.
+- Node.js CLI distributed through GitHub source and release tarballs first.
+- Keep npm registry publication optional until distribution becomes the main
+  growth bottleneck.
 - Keep core modules runtime-light and avoid framework lock-in.
 - Consider a Rust sidecar only after v0 if process capture or single-binary
   distribution becomes important.
@@ -475,8 +477,10 @@ before deep agent integrations exist.
 The first public release should support:
 
 ```bash
-npx @whitewoood/agent-cost run -- codex "fix the failing test"
-npx @whitewoood/agent-cost report
+npm install
+npm run build
+node dist/cli.js run -- codex "fix the failing test"
+node dist/cli.js report
 ```
 
 If that flow produces a compelling screenshot, the project has enough shape to
