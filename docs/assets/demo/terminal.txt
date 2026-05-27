@@ -21,17 +21,17 @@ top commands:
   1x /bin/zsh -lc rg "setup"
 
 $ agent-cost codex import --dir examples/fixtures/codex-archives launch-baseline
-agent-cost: imported demo-32-31-130Z-import-codex-launch-baseline
-agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-130Z-import-codex-launch-baseline/report.json
-agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-130Z-import-codex-launch-baseline/report.html
+agent-cost: imported demo-47-25-480Z-import-codex-launch-baseline
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/report.json
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/report.html
 $ agent-cost report --share-safe <baseline-run>
-agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-130Z-import-codex-launch-baseline/report.share.json
-agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-130Z-import-codex-launch-baseline/report.share.html
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/report.share.json
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/report.share.html
 
 $ agent-cost codex import --dir examples/fixtures/codex-archives launch-improved
-agent-cost: imported demo-32-31-315Z-import-codex-launch-improved
-agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-315Z-import-codex-launch-improved/report.json
-agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-32-31-315Z-import-codex-launch-improved/report.html
+agent-cost: imported demo-47-25-684Z-import-codex-launch-improved
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-47-25-684Z-import-codex-launch-improved/report.json
+agent-cost: wrote [public demo workspace]/.agent-cost/runs/demo-47-25-684Z-import-codex-launch-improved/report.html
 $ agent-cost compare <baseline-run> <improved-run>
-agent-cost: wrote [public demo workspace]/.agent-cost/compares/2026-05-27T16-32-31-401Z-2026-05-27t16-32-31-130z-import-codex-launch-bas-vs-2026-05-27t16-32-31-315z-import-codex-launch-imp/compare.json
-agent-cost: wrote [public demo workspace]/.agent-cost/compares/2026-05-27T16-32-31-401Z-2026-05-27t16-32-31-130z-import-codex-launch-bas-vs-2026-05-27t16-32-31-315z-import-codex-launch-imp/compare.html
+agent-cost: wrote [public demo workspace]/.agent-cost/compares/2026-05-27T16-47-25-781Z-2026-05-27t16-47-25-480z-import-codex-launch-bas-vs-2026-05-27t16-47-25-684z-import-codex-launch-imp/compare.json
+agent-cost: wrote [public demo workspace]/.agent-cost/compares/2026-05-27T16-47-25-781Z-2026-05-27t16-47-25-480z-import-codex-launch-bas-vs-2026-05-27t16-47-25-684z-import-codex-launch-imp/compare.html

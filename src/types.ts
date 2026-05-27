@@ -70,6 +70,9 @@ export interface ImportMetadata {
   recordsRead: number;
   recordsImported: number;
   recordsSkipped: number;
+  matchConfidence?: "exact" | "high" | "medium" | "low";
+  matchScore?: number;
+  matchReasons?: string[];
 }
 
 export type AdapterCapabilityStatus = "exact" | "estimated" | "not-supported" | "planned";

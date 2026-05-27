@@ -7,24 +7,30 @@ import { createImportedRunDir, writeLatestRun } from "../paths.js";
 import { redactText } from "../redaction.js";
 import type { AdapterSelection, ImportMetadata, RunManifest, TraceEvent } from "../types.js";
 
-interface CodexRecord {
+export interface CodexRecord {
   timestamp?: string;
   type?: string;
   payload?: Record<string, unknown>;
 }
 
-interface ImportStats {
+export interface ImportStats {
   recordsRead: number;
   recordsImported: number;
   recordsSkipped: number;
 }
 
-interface SessionMeta {
+export interface SessionMeta {
   id?: string;
   cwd?: string;
   originator?: string;
   cliVersion?: string;
   modelProvider?: string;
+}
+
+export interface ParsedCodexSessionRecords {
+  events: TraceEvent[];
+  stats: ImportStats;
+  warnings: string[];
 }
 
 function isRecord(value: unknown): value is CodexRecord {
@@ -143,10 +149,18 @@ function functionOutputData(payload: Record<string, unknown>): Record<string, un
   };
 }
 
-function parseRecords(raw: string, runId: string, meta: SessionMeta, warnings: string[]): { events: TraceEvent[]; stats: ImportStats } {
+export function parseCodexSessionRecords(
+  raw: string,
+  runId: string,
+  meta: SessionMeta,
+  options: { source?: string; sequenceStart?: number; includeWarnings?: boolean } = {}
+): ParsedCodexSessionRecords {
+  const source = options.source ?? "codex-session";
+  const includeWarnings = options.includeWarnings ?? true;
   const events: TraceEvent[] = [];
+  const warnings: string[] = [];
   const stats: ImportStats = { recordsRead: 0, recordsImported: 0, recordsSkipped: 0 };
-  let sequence = 0;
+  let sequence = options.sequenceStart ?? 0;
 
   for (const [index, line] of raw.split(/\r?\n/).entries()) {
     if (!line.trim()) continue;
@@ -176,28 +190,28 @@ function parseRecords(raw: string, runId: string, meta: SessionMeta, warnings: s
 
     if (record.type === "event_msg" && payloadType === "token_count") {
       sequence += 1;
-      events.push(event(runId, sequence, "codex-session", ts, "model_usage", usageData(payload, meta)));
+      events.push(event(runId, sequence, source, ts, "model_usage", usageData(payload, meta)));
       stats.recordsImported += 1;
       continue;
     }
 
     if (record.type === "event_msg" && payloadType === "exec_command_end") {
       sequence += 1;
-      events.push(event(runId, sequence, "codex-session", ts, "tool_result", execData(payload)));
+      events.push(event(runId, sequence, source, ts, "tool_result", execData(payload)));
       stats.recordsImported += 1;
       continue;
     }
 
     if (record.type === "response_item" && payload.type === "function_call") {
       sequence += 1;
-      events.push(event(runId, sequence, "codex-session", ts, "tool_call", functionCallData(payload)));
+      events.push(event(runId, sequence, source, ts, "tool_call", functionCallData(payload)));
       stats.recordsImported += 1;
       continue;
     }
 
     if (record.type === "response_item" && payload.type === "function_call_output") {
       sequence += 1;
-      events.push(event(runId, sequence, "codex-session", ts, "tool_result", functionOutputData(payload)));
+      events.push(event(runId, sequence, source, ts, "tool_result", functionOutputData(payload)));
       stats.recordsImported += 1;
       continue;
     }
@@ -206,15 +220,17 @@ function parseRecords(raw: string, runId: string, meta: SessionMeta, warnings: s
     warnings.push(`Skipped unsupported Codex record at line ${index + 1}: ${record.type ?? "unknown"}${payloadType ? `/${payloadType}` : ""}.`);
   }
 
-  for (const warning of warnings) {
-    sequence += 1;
-    events.push(event(runId, sequence, "codex-session", new Date().toISOString(), "warning", { message: warning }));
+  if (includeWarnings) {
+    for (const warning of warnings) {
+      sequence += 1;
+      events.push(event(runId, sequence, source, new Date().toISOString(), "warning", { message: warning }));
+    }
   }
 
-  return { events, stats };
+  return { events, stats, warnings };
 }
 
-function sessionMeta(raw: string): SessionMeta {
+export function codexSessionMeta(raw: string): SessionMeta {
   for (const line of raw.split(/\r?\n/)) {
     if (!line.trim()) continue;
     try {
@@ -238,7 +254,7 @@ function sessionMeta(raw: string): SessionMeta {
 export async function importCodexSession(jsonlPath: string, cwd = process.cwd()): Promise<{ runId: string; runDir: string; reportHtml: string; reportJson: string }> {
   const sourcePath = resolve(cwd, jsonlPath);
   const raw = await readFile(sourcePath, "utf8");
-  const meta = sessionMeta(raw);
+  const meta = codexSessionMeta(raw);
   const { runId, runDir } = await createImportedRunDir(cwd, "codex", meta.id ?? basename(sourcePath, ".jsonl"));
   const paths = {
     runDir,
@@ -252,8 +268,7 @@ export async function importCodexSession(jsonlPath: string, cwd = process.cwd())
   };
   await mkdir(runDir, { recursive: true });
 
-  const warnings: string[] = [];
-  const parsed = parseRecords(raw, runId, meta, warnings);
+  const parsed = parseCodexSessionRecords(raw, runId, meta);
   const adapter: AdapterSelection = {
     requested: "codex-session",
     selected: "codex",

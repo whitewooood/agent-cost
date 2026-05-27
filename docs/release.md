@@ -23,6 +23,7 @@ node dist/cli.js report --share-safe "$BASELINE_RUN"
 node dist/cli.js codex import --dir examples/fixtures/codex-archives launch-improved
 IMPROVED_RUN=$(node -e 'console.log(require("./.agent-cost/latest.json").runId)')
 node dist/cli.js compare "$BASELINE_RUN" "$IMPROVED_RUN"
+node dist/cli.js run --adapter codex --codex-archive-dir examples/fixtures/codex-archives -- node -e "console.log('codex autolink smoke')"
 npm run demo:assets
 npm pack --dry-run
 ```

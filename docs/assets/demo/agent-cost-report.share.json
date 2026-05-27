@@ -1,5 +1,5 @@
 {
-  "runId": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline",
+  "runId": "2026-05-27T16-47-25-480Z-import-codex-launch-baseline",
   "cwd": "[redacted cwd]",
   "command": [
     "codex-session",
@@ -26,14 +26,14 @@
       {
         "id": "codex-token-count",
         "label": "Codex token_count events",
-        "status": "planned",
-        "detail": "Local archived session JSONL contains token_count events, but MVP 2 does not auto-link them to a wrapped run."
+        "status": "estimated",
+        "detail": "MVP 3 attempts high-confidence run-to-session linking against local archived session JSONL."
       },
       {
         "id": "codex-tool-exec",
         "label": "Codex tool execution events",
-        "status": "planned",
-        "detail": "Local archived session JSONL contains exec_command_end events with command, cwd, output, duration, and exit code."
+        "status": "estimated",
+        "detail": "MVP 3 imports exec_command_end events when a high-confidence archived session match is found."
       }
     ]
   },
@@ -44,7 +44,7 @@
     "cliVersion": "0.128.0-alpha.1",
     "originator": "Codex Desktop",
     "modelProvider": "openai",
-    "importedAt": "2026-05-27T16:32:31.132Z",
+    "importedAt": "2026-05-27T16:47:25.482Z",
     "recordsRead": 9,
     "recordsImported": 9,
     "recordsSkipped": 0
@@ -76,7 +76,7 @@
   "timeline": [],
   "toolCalls": [
     {
-      "id": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline:00001",
+      "id": "2026-05-27T16-47-25-480Z-import-codex-launch-baseline:00001",
       "ts": "2026-05-27T06:00:01.000Z",
       "tool": "exec_command",
       "callId": "baseline-call-1",
@@ -92,7 +92,7 @@
       "source": "codex-session"
     },
     {
-      "id": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline:00003",
+      "id": "2026-05-27T16-47-25-480Z-import-codex-launch-baseline:00003",
       "ts": "2026-05-27T06:00:03.000Z",
       "tool": "exec_command",
       "callId": "baseline-call-2",
@@ -108,7 +108,7 @@
       "source": "codex-session"
     },
     {
-      "id": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline:00005",
+      "id": "2026-05-27T16-47-25-480Z-import-codex-launch-baseline:00005",
       "ts": "2026-05-27T06:00:05.000Z",
       "tool": "exec_command",
       "callId": "baseline-call-3",
@@ -126,7 +126,7 @@
   ],
   "modelUsage": [
     {
-      "id": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline:00008",
+      "id": "2026-05-27T16-47-25-480Z-import-codex-launch-baseline:00008",
       "ts": "2026-05-27T06:00:08.000Z",
       "provider": "openai",
       "inputTokens": 1800,
@@ -160,7 +160,7 @@
     "lastTotalTokens": 360,
     "eventCount": 1,
     "source": "codex-session",
-    "latestEventId": "2026-05-27T16-32-31-130Z-import-codex-launch-baseline:00008",
+    "latestEventId": "2026-05-27T16-47-25-480Z-import-codex-launch-baseline:00008",
     "latestEventTs": "2026-05-27T06:00:08.000Z"
   },
   "phases": [],

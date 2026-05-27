@@ -67,7 +67,8 @@ agent-cost doctor
 ## 它能看到什么
 
 - 包装任意 agent 或命令并采集一次运行 trace。
-- 导入并检查本地 Codex archived sessions。
+- 在包装 Codex run 后，自动关联高置信度的本地 Codex archived session。
+- 当自动关联不够确定时，仍然可以手动导入并检查本地 Codex archived sessions。
 - 展示 token usage、cache ratio、context-window 使用率、last-turn 指标、tool calls、失败命令、重复命令、输出体积和 git diff 大小。
 - 生成本地 `report.html`、`report.json`、share-safe 报告和 before/after compare 报告。
 - 支持 `agent-cost compare <baseline-run> <candidate-run>`，对比两次 run 的输出体积、估算 token、耗时、diff 和浪费模式变化。
@@ -79,6 +80,7 @@ agent-cost doctor
 ```bash
 agent-cost run -- codex "fix the failing test"
 agent-cost run --adapter codex -- codex "fix the failing test"
+agent-cost run --adapter codex --codex-archive-dir fixtures/codex -- codex "fix the failing test"
 agent-cost report
 agent-cost report --share-safe
 agent-cost compare <baseline-run> <candidate-run>
@@ -88,6 +90,14 @@ agent-cost codex preview <session-id>
 agent-cost codex import <session-id>
 agent-cost import codex-session <jsonl-path>
 ```
+
+## Codex Auto-Link
+
+选择 `codex` adapter 后，Agent Cost 会在被包装的进程结束后扫描本地 archived
+sessions。只有当时间窗口、cwd、可导入性和 Codex telemetry 信号形成高置信度匹配时，
+它才会自动关联。若没有匹配、匹配较弱或存在歧义，run 会记录 warning，并保留
+`agent-cost codex sessions`、`agent-cost codex preview`、`agent-cost codex
+import` 的手动检查路径。
 
 ## v0 非目标
 
@@ -138,12 +148,13 @@ node dist/cli.js codex preview --dir examples/fixtures/codex-archives launch-bas
 
 ## Adapters
 
-MVP 2 加入了 adapter 基础层：
+当前 adapters：
 
 - `generic`：稳定的默认 adapter，适用于任意命令。
-- `codex`：实验性 adapter 基础。现在可以手动选择，但在可靠的 run-to-session 关联完成前，仍然使用 generic telemetry 捕获被包裹进程。
+- `codex`：实验性 adapter。它会捕获被包装进程，并尝试把本地 Codex archived
+  session 的 token 和 tool telemetry 高置信度自动关联进当前 run。
 
-当前 Codex 本机 telemetry 调研见 [docs/codex-telemetry.md](docs/codex-telemetry.md)。
+Codex telemetry 和 auto-linking 细节见 [docs/codex-telemetry.zh-CN.md](docs/codex-telemetry.zh-CN.md)。
 
 ## Codex Session Import
 

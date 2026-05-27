@@ -128,16 +128,22 @@ test("unknown adapter falls back to generic and records a warning", async () => 
   assert.equal(report.warnings.some((warning: any) => warning.message.includes("Unknown adapter")), true);
 });
 
-test("explicit Codex adapter records selected adapter and telemetry warning", async () => {
+test("explicit Codex adapter records selected adapter and no-match auto-link warning", async () => {
   const cwd = await createGitFixture();
-  await run(process.execPath, [cliPath, "run", "--adapter", "codex", "--", process.execPath, "-e", "console.log('codex adapter smoke')"], cwd);
+  await run(
+    process.execPath,
+    [cliPath, "run", "--adapter", "codex", "--codex-archive-dir", join(cwd, "missing-codex-archives"), "--", process.execPath, "-e", "console.log('codex adapter smoke')"],
+    cwd
+  );
   const runId = await latestRunId(cwd);
   await run(process.execPath, [cliPath, "report", runId], cwd);
   const report = await readRunJson<any>(cwd, runId, "report.json");
 
   assert.equal(report.adapter.requested, "codex");
   assert.equal(report.adapter.selected, "codex");
-  assert.equal(report.warnings.some((warning: any) => warning.message.includes("not auto-linked yet")), true);
+  assert.equal(report.import, undefined);
+  assert.equal(report.warnings.some((warning: any) => warning.message.includes("attempt to auto-link")), true);
+  assert.equal(report.warnings.some((warning: any) => warning.message.includes("no archived sessions")), true);
 });
 
 test("analyzer normalizes tool, model, phase, and warning events", async () => {
@@ -600,6 +606,153 @@ function codexArchiveRecords(input: {
     }
   ];
 }
+
+function isoPlus(base: Date, offsetMs: number): string {
+  return new Date(base.getTime() + offsetMs).toISOString();
+}
+
+function liveCodexArchiveRecords(input: {
+  sessionId: string;
+  cwd: string;
+  base: Date;
+  totalTokens?: number;
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  command?: string;
+  exitCode?: number;
+}): any[] {
+  const totalTokens = input.totalTokens ?? 1400;
+  const inputTokens = input.inputTokens ?? 1200;
+  const cachedInputTokens = input.cachedInputTokens ?? 360;
+  const command = input.command ?? "npm test";
+  const exitCode = input.exitCode ?? 0;
+  return [
+    {
+      timestamp: isoPlus(input.base, 0),
+      type: "session_meta",
+      payload: {
+        id: input.sessionId,
+        cwd: input.cwd,
+        originator: "Codex Desktop",
+        cli_version: "0.128.0-alpha.1",
+        model_provider: "openai"
+      }
+    },
+    {
+      timestamp: isoPlus(input.base, 1000),
+      type: "response_item",
+      payload: {
+        type: "function_call",
+        name: "exec_command",
+        arguments: JSON.stringify({ cmd: command, workdir: input.cwd }),
+        call_id: `${input.sessionId}-call-1`
+      }
+    },
+    {
+      timestamp: isoPlus(input.base, 2000),
+      type: "event_msg",
+      payload: {
+        type: "exec_command_end",
+        call_id: `${input.sessionId}-call-1`,
+        command: ["/bin/zsh", "-lc", command],
+        cwd: input.cwd,
+        stdout: exitCode === 0 ? "ok\n" : "",
+        stderr: exitCode === 0 ? "" : "failed\n",
+        aggregated_output: exitCode === 0 ? "ok\n" : "failed\n",
+        exit_code: exitCode,
+        duration: { secs: 1, nanos: 0 },
+        status: "completed"
+      }
+    },
+    {
+      timestamp: isoPlus(input.base, 3000),
+      type: "event_msg",
+      payload: {
+        type: "token_count",
+        info: {
+          total_token_usage: {
+            input_tokens: inputTokens,
+            cached_input_tokens: cachedInputTokens,
+            output_tokens: totalTokens - inputTokens,
+            reasoning_output_tokens: 0,
+            total_tokens: totalTokens
+          },
+          last_token_usage: {
+            input_tokens: 100,
+            cached_input_tokens: 40,
+            output_tokens: 20,
+            reasoning_output_tokens: 0,
+            total_tokens: 120
+          },
+          model_context_window: 4000
+        }
+      }
+    }
+  ];
+}
+
+test("Codex adapter auto-links a high-confidence archived session into the wrapped run", async () => {
+  const cwd = await createGitFixture();
+  const archiveDir = join(cwd, "codex-archives");
+  await mkdir(archiveDir, { recursive: true });
+  const records = liveCodexArchiveRecords({
+    sessionId: "live-match",
+    cwd,
+    base: new Date(),
+    totalTokens: 1600,
+    inputTokens: 1200,
+    cachedInputTokens: 480,
+    command: "npm test",
+    exitCode: 1
+  });
+  await writeFile(join(archiveDir, "live-match.jsonl"), `${records.map((record) => JSON.stringify(record)).join("\n")}\n`, "utf8");
+
+  const wrapped = await run(
+    process.execPath,
+    [cliPath, "run", "--adapter", "codex", "--codex-archive-dir", archiveDir, "--", process.execPath, "-e", "console.log('wrapped codex process')"],
+    cwd
+  );
+  assert.match(wrapped.stderr, /auto-linked Codex session live-match/);
+
+  const runId = await latestRunId(cwd);
+  await run(process.execPath, [cliPath, "report", runId], cwd);
+  const report = await readRunJson<any>(cwd, runId, "report.json");
+  const eventsRaw = await readFile(join(cwd, ".agent-cost", "runs", runId, "events.jsonl"), "utf8");
+
+  assert.equal(report.adapter.selected, "codex");
+  assert.equal(report.import.source, "codex-session");
+  assert.equal(report.import.sessionId, "live-match");
+  assert.equal(report.import.matchConfidence, "exact");
+  assert.equal(report.import.matchScore >= 85, true);
+  assert.equal(report.tokenUsage.totalTokens, 1600);
+  assert.equal(report.tokenUsage.cacheRatio, 0.4);
+  assert.equal(report.metrics.modelUsageEvents, 1);
+  assert.equal(report.metrics.toolCalls, 1);
+  assert.equal(report.toolCalls[0].command, "npm test");
+  assert.equal(report.toolCalls[0].exitCode, 1);
+  assert.match(eventsRaw, /codex-session/);
+  assert.match(eventsRaw, /model_usage/);
+});
+
+test("Codex adapter skips ambiguous archived session matches", async () => {
+  const cwd = await createGitFixture();
+  const archiveDir = join(cwd, "codex-archives");
+  await mkdir(archiveDir, { recursive: true });
+  const base = new Date();
+  for (const sessionId of ["ambiguous-a", "ambiguous-b"]) {
+    const records = liveCodexArchiveRecords({ sessionId, cwd, base, totalTokens: sessionId.endsWith("a") ? 1000 : 1100 });
+    await writeFile(join(archiveDir, `${sessionId}.jsonl`), `${records.map((record) => JSON.stringify(record)).join("\n")}\n`, "utf8");
+  }
+
+  await run(process.execPath, [cliPath, "run", "--adapter", "codex", "--codex-archive-dir", archiveDir, "--", process.execPath, "-e", "console.log('ambiguous')"], cwd);
+  const runId = await latestRunId(cwd);
+  await run(process.execPath, [cliPath, "report", runId], cwd);
+  const report = await readRunJson<any>(cwd, runId, "report.json");
+
+  assert.equal(report.import, undefined);
+  assert.equal(report.tokenUsage, undefined);
+  assert.equal(report.warnings.some((warning: any) => warning.message.includes("ambiguous archived sessions")), true);
+});
 
 test("codex session discovery lists, filters, previews, and imports archived sessions", async () => {
   const cwd = await createGitFixture();

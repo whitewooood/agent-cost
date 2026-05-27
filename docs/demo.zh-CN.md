@@ -98,10 +98,17 @@ node dist/cli.js compare "$BASELINE_RUN" "$IMPROVED_RUN"
 当你要检查自己的本地 Codex archive：
 
 ```bash
+node dist/cli.js run --adapter codex -- codex "fix the failing test"
+node dist/cli.js report --share-safe
+
 node dist/cli.js codex sessions --limit 10
 node dist/cli.js codex preview <session-id>
 node dist/cli.js codex import <session-id>
 ```
 
-默认情况下，discovery 只扫描 `~/.codex/archived_sessions`。它不会读取
-`~/.codex/auth.json`、Codex logs 或其他配置文件。
+`codex` adapter 会在被包装的 Codex 进程结束后尝试自动关联高置信度 archived
+session。如果没有匹配、匹配较弱或存在歧义，报告会记录 warning，手动
+`codex sessions` / `codex preview` / `codex import` 路径仍然可用。
+
+默认情况下，discovery 和 auto-linking 只扫描 `~/.codex/archived_sessions`。它们
+不会读取 `~/.codex/auth.json`、Codex logs 或其他配置文件。

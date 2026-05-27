@@ -22,6 +22,7 @@ function printHelp(): void {
 
 Usage:
   agent-cost run [--adapter <id>] -- <command>
+  agent-cost run [--adapter codex] [--codex-archive-dir <path>] -- <command>
   agent-cost report [--share-safe] [run-dir]
   agent-cost compare <baseline-run> <candidate-run>
   agent-cost import codex-session <jsonl-path>
@@ -46,12 +47,13 @@ Examples:
 `);
 }
 
-function parseRunArgs(args: string[]): { command: string[]; adapterId?: string } {
+function parseRunArgs(args: string[]): { command: string[]; adapterId?: string; codexArchiveDir?: string } {
   const separator = args.indexOf("--");
   if (separator === -1) {
     throw new Error("Missing `--`. Usage: agent-cost run -- <command>");
   }
   let adapterId: string | undefined;
+  let codexArchiveDir: string | undefined;
   for (let index = 0; index < separator; index += 1) {
     const arg = args[index];
     if (arg === "--adapter") {
@@ -63,9 +65,19 @@ function parseRunArgs(args: string[]): { command: string[]; adapterId?: string }
       adapterId = arg.slice("--adapter=".length);
       continue;
     }
+    if (arg === "--codex-archive-dir") {
+      codexArchiveDir = args[index + 1];
+      if (!codexArchiveDir) throw new Error("Missing value for --codex-archive-dir");
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith("--codex-archive-dir=")) {
+      codexArchiveDir = arg.slice("--codex-archive-dir=".length);
+      continue;
+    }
     throw new Error(`Unknown run option: ${arg}`);
   }
-  return { command: args.slice(separator + 1), adapterId };
+  return { command: args.slice(separator + 1), adapterId, codexArchiveDir };
 }
 
 function parseReportArgs(args: string[]): { shareSafe: boolean; runArg?: string } {
@@ -255,7 +267,10 @@ async function main(): Promise<void> {
     switch (command) {
       case "run": {
         const parsed = parseRunArgs(args);
-        const exitCode = await runCommand(parsed.command, process.cwd(), { adapterId: parsed.adapterId });
+        const exitCode = await runCommand(parsed.command, process.cwd(), {
+          adapterId: parsed.adapterId,
+          codexArchiveDir: parsed.codexArchiveDir
+        });
         process.exitCode = exitCode ?? 1;
         return;
       }

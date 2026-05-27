@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { resolveAdapter } from "./adapters/index.js";
 import { toSelection } from "./adapters/types.js";
+import { autoLinkCodexSession } from "./codex-link.js";
 import { EventWriter } from "./events.js";
 import { getGitDiff, snapshotGit } from "./git.js";
 import { createRunDir, writeLatestRun } from "./paths.js";
@@ -12,6 +13,7 @@ import type { RunManifest } from "./types.js";
 
 export interface RunOptions {
   adapterId?: string;
+  codexArchiveDir?: string;
 }
 
 function streamWrite(stream: NodeJS.WritableStream, chunk: string): Promise<void> {
@@ -165,6 +167,28 @@ export async function runCommand(command: string[], cwd = process.cwd(), options
     signal: result.signal,
     durationMs: manifest.durationMs
   });
+
+  if (adapterSelection.selected === "codex") {
+    try {
+      const link = await autoLinkCodexSession({
+        runId,
+        cwd,
+        command,
+        startedAt,
+        finishedAt,
+        eventsPath: paths.events,
+        archiveDir: options.codexArchiveDir
+      });
+      if (link.import) {
+        manifest.import = link.import;
+        console.error(`agent-cost: auto-linked Codex session ${link.import.sessionId ?? "unknown"} (${link.status}, score ${link.score})`);
+      }
+    } catch (error) {
+      await eventWriter.write("warning", {
+        message: `Codex auto-link failed: ${error instanceof Error ? error.message : String(error)}`
+      });
+    }
+  }
 
   await writeFile(join(runDir, "manifest.json"), JSON.stringify(manifest, null, 2), "utf8");
   await writeLatestRun(cwd, runId, runDir);

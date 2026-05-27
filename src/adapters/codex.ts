@@ -10,7 +10,7 @@ function hasLocalArchive(): boolean {
 export const codexAdapter: AgentAdapter = {
   id: "codex",
   displayName: "Codex",
-  description: "Codex telemetry adapter foundation. Local archives expose token_count and tool execution events, but automatic run-to-session linking is not stable yet.",
+  description: "Codex telemetry adapter. It captures the wrapped process and attempts to auto-link local archived sessions for token and tool telemetry.",
   stability: "experimental",
   capabilities: [
     {
@@ -28,17 +28,17 @@ export const codexAdapter: AgentAdapter = {
     {
       id: "codex-token-count",
       label: "Codex token_count events",
-      status: hasLocalArchive() ? "planned" : "not-supported",
+      status: hasLocalArchive() ? "estimated" : "not-supported",
       detail: hasLocalArchive()
-        ? "Local archived session JSONL contains token_count events, but MVP 2 does not auto-link them to a wrapped run."
+        ? "MVP 3 attempts high-confidence run-to-session linking against local archived session JSONL."
         : "No local ~/.codex/archived_sessions directory was detected."
     },
     {
       id: "codex-tool-exec",
       label: "Codex tool execution events",
-      status: hasLocalArchive() ? "planned" : "not-supported",
+      status: hasLocalArchive() ? "estimated" : "not-supported",
       detail: hasLocalArchive()
-        ? "Local archived session JSONL contains exec_command_end events with command, cwd, output, duration, and exit code."
+        ? "MVP 3 imports exec_command_end events when a high-confidence archived session match is found."
         : "No local ~/.codex/archived_sessions directory was detected."
     }
   ],
@@ -62,7 +62,7 @@ export const codexAdapter: AgentAdapter = {
           type: "warning",
           data: {
             message:
-              "Codex adapter selected. MVP 2 captures the wrapped process with generic telemetry; archived Codex token/tool telemetry is documented but not auto-linked yet."
+              "Codex adapter selected. Agent Cost will attempt to auto-link a high-confidence local archived Codex session after the wrapped run finishes."
           }
         }
       ],
@@ -70,4 +70,3 @@ export const codexAdapter: AgentAdapter = {
     };
   }
 };
-

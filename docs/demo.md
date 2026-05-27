@@ -105,10 +105,18 @@ shows deltas for:
 When you are ready to inspect your own local Codex archive:
 
 ```bash
+node dist/cli.js run --adapter codex -- codex "fix the failing test"
+node dist/cli.js report --share-safe
+
 node dist/cli.js codex sessions --limit 10
 node dist/cli.js codex preview <session-id>
 node dist/cli.js codex import <session-id>
 ```
 
-By default, discovery scans only `~/.codex/archived_sessions`. It does not read
-`~/.codex/auth.json`, Codex logs, or other configuration files.
+The `codex` adapter attempts to auto-link a high-confidence archived session
+after the wrapped Codex process exits. If the match is missing, weak, or
+ambiguous, the report records a warning and the manual `codex sessions` /
+`codex preview` / `codex import` path remains available.
+
+By default, discovery and auto-linking scan only `~/.codex/archived_sessions`.
+They do not read `~/.codex/auth.json`, Codex logs, or other configuration files.

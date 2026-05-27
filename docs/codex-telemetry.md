@@ -1,8 +1,10 @@
-# Codex Telemetry Research
+# Codex Telemetry And Auto-Linking
 
-This note records what MVP 2 can verify from the current machine. It is evidence
-for the `codex` adapter status, not a promise that every Codex installation uses
-the same format.
+This note records what Agent Cost Profiler can use from local Codex archived
+sessions. It is evidence for the `codex` adapter status, not a promise that
+every Codex installation uses the same format.
+
+[English](codex-telemetry.md) | [简体中文](codex-telemetry.zh-CN.md)
 
 ## Local Files Observed
 
@@ -53,25 +55,30 @@ INFO ToolCall: shell_command {"command":"ls","workdir":"/path/to/project"}
 This can help diagnose tool calls, but it is not as structured or scoped as the
 archived session JSONL.
 
-## MVP 2 Decision
+## MVP 3 Auto-Link Decision
 
-MVP 2 exposed a `codex` adapter as an experimental adapter foundation, but it
-did not automatically import Codex archived telemetry into a wrapped run.
+MVP 3 keeps the `codex` adapter experimental, but it now attempts to auto-link
+local archived telemetry into a wrapped run when the match is high-confidence.
 
 Reason:
 
 - Archived sessions contain useful token and tool telemetry.
-- The current local evidence does not prove a stable way to map a just-wrapped
-  `codex` process to the exact archived session file in real time.
-- Incorrect auto-linking would be worse than clearly labeling the data as
-  generic process telemetry.
+- The match must remain conservative because archived session files are written
+  outside Agent Cost's control.
+- Incorrect auto-linking would be worse than leaving a warning and asking the
+  user to import manually.
 
 Current behavior:
 
-- `agent-cost run --adapter codex -- codex ...` records the selected adapter and
-  emits a warning explaining that Codex archive telemetry is not auto-linked.
-- `agent-cost adapters` reports Codex capabilities as planned when local archives
-  are present.
+- `agent-cost run --adapter codex -- codex ...` records the selected adapter,
+  runs the wrapped process, then scans local archived sessions after the process
+  exits.
+- High-confidence matches are appended to the same run as `codex-session`
+  telemetry, so the next `agent-cost report` includes token usage, cache ratio,
+  context-window usage, merged tool calls, and Codex waste patterns.
+- Missing, weak, or ambiguous matches record a warning instead of linking.
+- `agent-cost adapters` reports Codex archive capabilities as estimated when
+  local archives are present.
 - `agent-cost codex sessions` scans local archived session JSONL files and shows
   session metadata, latest cumulative token counts, command counts, failed
   command counts, and importability without creating an agent-cost run.
@@ -81,6 +88,34 @@ Current behavior:
   from the scanned archive directory and then imports it.
 - `agent-cost import codex-session <jsonl-path>` explicitly imports one archived
   session into a normal agent-cost run directory.
+
+## Auto-Link Matching
+
+The auto-linker scans only `~/.codex/archived_sessions` by default, or the
+explicit directory passed to:
+
+```bash
+agent-cost run --adapter codex --codex-archive-dir <path> -- codex "fix this bug"
+```
+
+It scores importable sessions using:
+
+- timestamp overlap or proximity to the wrapped run
+- cwd match or near-match
+- Codex originator/executable signals
+- presence of `token_count` and tool execution telemetry
+
+Scores are classified as:
+
+- `exact`: linked automatically
+- `high`: linked automatically
+- `medium`: warning only
+- `low`: warning only
+- `ambiguous`: warning only when two close candidates are both plausible
+- `none`: warning only
+
+This keeps the default behavior useful while avoiding low-confidence telemetry
+pollution.
 
 ## Import Mapping
 
@@ -95,8 +130,8 @@ Current behavior:
 
 ## Report Intelligence
 
-Imported Codex sessions now get a Codex-specific layer on top of the normalized
-events:
+Imported or auto-linked Codex sessions get a Codex-specific layer on top of the
+normalized events:
 
 - `token_count` events are treated as cumulative Codex totals. The report token
   summary uses the latest cumulative event for total/input/cached/output/
@@ -115,7 +150,7 @@ events:
 - Run comparisons include token, cache-ratio, failed-tool-call, and command-count
   deltas when either side has imported Codex token telemetry.
 
-The import is explicit on purpose:
+Manual import remains available:
 
 ```bash
 agent-cost codex sessions
@@ -123,9 +158,6 @@ agent-cost codex preview <session-id>
 agent-cost codex import <session-id>
 agent-cost import codex-session ~/.codex/archived_sessions/session.jsonl
 ```
-
-Automatic live run matching remains deferred until there is a reliable way to
-associate a wrapped Codex process with the exact archived session file.
 
 ## Discovery Privacy Boundary
 

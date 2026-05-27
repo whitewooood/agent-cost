@@ -70,7 +70,9 @@ agent-cost doctor
 ## What It Shows
 
 - Wrap an agent command and collect a run trace.
-- Import and inspect local Codex archived sessions.
+- Auto-link high-confidence Codex archived sessions after wrapped Codex runs.
+- Import and inspect local Codex archived sessions when auto-linking is not
+  certain.
 - Show token usage, cache ratio, context-window usage, last-turn metrics, tool
   calls, command failures, repeated commands, output volume, and git diff size.
 - Generate local `report.html`, `report.json`, share-safe reports, and
@@ -86,6 +88,7 @@ agent-cost doctor
 ```bash
 agent-cost run -- codex "fix the failing test"
 agent-cost run --adapter codex -- codex "fix the failing test"
+agent-cost run --adapter codex --codex-archive-dir fixtures/codex -- codex "fix the failing test"
 agent-cost report
 agent-cost report --share-safe
 agent-cost compare <baseline-run> <candidate-run>
@@ -95,6 +98,15 @@ agent-cost codex preview <session-id>
 agent-cost codex import <session-id>
 agent-cost import codex-session <jsonl-path>
 ```
+
+## Codex Auto-Link
+
+When the `codex` adapter is selected, Agent Cost scans local archived sessions
+after the wrapped process exits. It auto-links only high-confidence matches
+based on run time, cwd, importability, and Codex telemetry signals. If the match
+is missing, weak, or ambiguous, the run records a warning and leaves manual
+inspection available through `agent-cost codex sessions`, `agent-cost codex
+preview`, and `agent-cost codex import`.
 
 ## Non-Goals For v0
 
@@ -149,15 +161,15 @@ Codex fixture is synthetic and safe to use in screenshots, docs, and tests.
 
 ## Adapters
 
-MVP 2 includes an adapter foundation:
+Current adapters:
 
 - `generic`: stable default adapter for any command.
-- `codex`: experimental adapter foundation. It can be selected manually, but it
-  still captures the wrapped process through generic telemetry until reliable
-  run-to-session linking is implemented.
+- `codex`: experimental adapter. It captures the wrapped process and attempts
+  high-confidence auto-linking to local Codex archived sessions for token and
+  tool telemetry.
 
-See [docs/codex-telemetry.md](docs/codex-telemetry.md) for the current local
-Codex telemetry findings.
+See [docs/codex-telemetry.md](docs/codex-telemetry.md) for Codex telemetry and
+auto-linking details.
 
 ## Codex Session Import
 
