@@ -8,6 +8,31 @@ Agent Cost Profiler 的重要变化会记录在这里。
 
 - 暂无未发布变更。
 
+## 0.2.0 - 2026-05-28
+
+### Added
+
+- 新增 Codex live run auto-linking：`agent-cost run --adapter codex -- codex ...`
+  会在被包装进程结束后，尝试把高置信度的本地 Codex archived session 关联进同一个
+  run。
+- 新增保守的 Codex session 匹配逻辑，按 timestamp proximity、cwd、Codex 信号、
+  importability、token telemetry 和 tool telemetry 区分 `exact`、`high`、
+  `medium`、`low`、`ambiguous` 和 `none`。
+- 当 Codex archive 没有匹配、匹配较弱或存在歧义时，会记录 warning，并提示使用
+  `agent-cost codex sessions`、`agent-cost codex preview` 和
+  `agent-cost codex import` 手动检查。
+- 新增 `--codex-archive-dir <path>`，用于 fixture 测试和自定义 archive 目录的 live
+  Codex auto-linking。
+- 新增简体中文 Codex telemetry 与 auto-linking 文档。
+
+### Changed
+
+- Codex adapter capability 从 planned telemetry 更新为高置信度 estimated archive
+  telemetry。
+- 更新 README 公开 demo 资产和 release 文档，使其反映 auto-linking 工作流。
+- 复用显式 Codex session importer 来处理 auto-linked telemetry，保证手动导入和 live
+  run 关联产出同一套 normalized report data。
+
 ## 0.1.0 - 2026-05-27
 
 ### Added

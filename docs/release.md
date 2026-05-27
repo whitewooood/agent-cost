@@ -1,12 +1,12 @@
 # Release Checklist
 
-This checklist is for the first public release.
+This checklist is for GitHub-first public releases.
 
 ## Current Local Release
 
-- Version: `0.1.0`
-- Tag: `v0.1.0`
-- Date: `2026-05-27`
+- Version: `0.2.0`
+- Tag: `v0.2.0`
+- Date: `2026-05-28`
 - Distribution: GitHub source and release tarball
 
 ## Local Gate
@@ -36,7 +36,7 @@ GitHub repository:
 
 ```bash
 git push -u origin master
-git push origin v0.1.0
+git push origin v0.2.0
 ```
 
 Package metadata should point at:
@@ -64,13 +64,13 @@ Create the release tarball:
 npm pack
 ```
 
-Attach the generated `whitewoood-agent-cost-0.1.0.tgz` to the GitHub release for
-`v0.1.0`.
+Attach the generated `whitewoood-agent-cost-0.2.0.tgz` to the GitHub release for
+`v0.2.0`.
 
 Release users can install the asset locally:
 
 ```bash
-npm install -g ./whitewoood-agent-cost-0.1.0.tgz
+npm install -g ./whitewoood-agent-cost-0.2.0.tgz
 agent-cost doctor
 ```
 
@@ -82,11 +82,11 @@ remains `agent-cost`.
 
 ## Release Notes
 
-Use the `0.1.0` section from `CHANGELOG.md` for GitHub release notes.
+Use the `0.2.0` section from `CHANGELOG.md` for GitHub release notes.
 
 Short public description:
 
 > Agent Cost Profiler is a local-first CLI that shows where AI coding agents
 > spend tokens, context, and tool calls. It can import Codex archived sessions,
-> generate share-safe reports, and compare runs before and after workflow
-> changes.
+> auto-link high-confidence Codex live runs, generate share-safe reports, and
+> compare runs before and after workflow changes.

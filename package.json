@@ -1,6 +1,6 @@
 {
   "name": "@whitewoood/agent-cost",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first token, context, and tool-call profiler for AI coding agents.",
   "type": "module",
   "bin": {

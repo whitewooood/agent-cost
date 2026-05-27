@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "createdAt": "2026-05-27T16:47:25.795Z",
+  "createdAt": "2026-05-27T16:53:33.779Z",
   "baseline": {
-    "runId": "demo-47-25-480Z-import-codex-launch-baseline",
+    "runId": "demo-53-33-483Z-import-codex-launch-baseline",
     "cwd": "/tmp/agent-cost-demo",
     "command": [
       "codex-session",
@@ -47,7 +47,7 @@
       "cliVersion": "0.128.0-alpha.1",
       "originator": "Codex Desktop",
       "modelProvider": "openai",
-      "importedAt": "2026-05-27T16:47:25.482Z",
+      "importedAt": "2026-05-27T16:53:33.484Z",
       "recordsRead": 9,
       "recordsImported": 9,
       "recordsSkipped": 0
@@ -79,7 +79,7 @@
     "timeline": [],
     "toolCalls": [
       {
-        "id": "demo-47-25-480Z-import-codex-launch-baseline:00001",
+        "id": "demo-53-33-483Z-import-codex-launch-baseline:00001",
         "ts": "2026-05-27T06:00:01.000Z",
         "tool": "exec_command",
         "callId": "baseline-call-1",
@@ -95,7 +95,7 @@
         "source": "codex-session"
       },
       {
-        "id": "demo-47-25-480Z-import-codex-launch-baseline:00003",
+        "id": "demo-53-33-483Z-import-codex-launch-baseline:00003",
         "ts": "2026-05-27T06:00:03.000Z",
         "tool": "exec_command",
         "callId": "baseline-call-2",
@@ -111,7 +111,7 @@
         "source": "codex-session"
       },
       {
-        "id": "demo-47-25-480Z-import-codex-launch-baseline:00005",
+        "id": "demo-53-33-483Z-import-codex-launch-baseline:00005",
         "ts": "2026-05-27T06:00:05.000Z",
         "tool": "exec_command",
         "callId": "baseline-call-3",
@@ -129,7 +129,7 @@
     ],
     "modelUsage": [
       {
-        "id": "demo-47-25-480Z-import-codex-launch-baseline:00008",
+        "id": "demo-53-33-483Z-import-codex-launch-baseline:00008",
         "ts": "2026-05-27T06:00:08.000Z",
         "provider": "openai",
         "inputTokens": 1800,
@@ -163,20 +163,20 @@
       "lastTotalTokens": 360,
       "eventCount": 1,
       "source": "codex-session",
-      "latestEventId": "demo-47-25-480Z-import-codex-launch-baseline:00008",
+      "latestEventId": "demo-53-33-483Z-import-codex-launch-baseline:00008",
       "latestEventTs": "2026-05-27T06:00:08.000Z"
     },
     "phases": [],
     "warnings": [],
     "paths": {
-      "runDir": "[public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline",
-      "stdoutLog": "[public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/stdout.log",
-      "stderrLog": "[public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/stderr.log",
-      "events": "[public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/events.jsonl",
-      "reportJson": "[public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/report.json",
-      "reportHtml": "[public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/report.html",
-      "reportShareJson": "[public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/report.share.json",
-      "reportShareHtml": "[public demo workspace]/.agent-cost/runs/demo-47-25-480Z-import-codex-launch-baseline/report.share.html"
+      "runDir": "[public demo workspace]/.agent-cost/runs/demo-53-33-483Z-import-codex-launch-baseline",
+      "stdoutLog": "[public demo workspace]/.agent-cost/runs/demo-53-33-483Z-import-codex-launch-baseline/stdout.log",
+      "stderrLog": "[public demo workspace]/.agent-cost/runs/demo-53-33-483Z-import-codex-launch-baseline/stderr.log",
+      "events": "[public demo workspace]/.agent-cost/runs/demo-53-33-483Z-import-codex-launch-baseline/events.jsonl",
+      "reportJson": "[public demo workspace]/.agent-cost/runs/demo-53-33-483Z-import-codex-launch-baseline/report.json",
+      "reportHtml": "[public demo workspace]/.agent-cost/runs/demo-53-33-483Z-import-codex-launch-baseline/report.html",
+      "reportShareJson": "[public demo workspace]/.agent-cost/runs/demo-53-33-483Z-import-codex-launch-baseline/report.share.json",
+      "reportShareHtml": "[public demo workspace]/.agent-cost/runs/demo-53-33-483Z-import-codex-launch-baseline/report.share.html"
     },
     "wastePatterns": [
       {
@@ -271,7 +271,7 @@
     ]
   },
   "candidate": {
-    "runId": "demo-47-25-684Z-import-codex-launch-improved",
+    "runId": "demo-53-33-676Z-import-codex-launch-improved",
     "cwd": "/tmp/agent-cost-demo",
     "command": [
       "codex-session",
@@ -316,7 +316,7 @@
       "cliVersion": "0.128.0-alpha.1",
       "originator": "Codex Desktop",
       "modelProvider": "openai",
-      "importedAt": "2026-05-27T16:47:25.686Z",
+      "importedAt": "2026-05-27T16:53:33.678Z",
       "recordsRead": 7,
       "recordsImported": 7,
       "recordsSkipped": 0
@@ -348,7 +348,7 @@
     "timeline": [],
     "toolCalls": [
       {
-        "id": "demo-47-25-684Z-import-codex-launch-improved:00001",
+        "id": "demo-53-33-676Z-import-codex-launch-improved:00001",
         "ts": "2026-05-27T06:10:01.000Z",
         "tool": "exec_command",
         "callId": "improved-call-1",
@@ -364,7 +364,7 @@
         "source": "codex-session"
       },
       {
-        "id": "demo-47-25-684Z-import-codex-launch-improved:00003",
+        "id": "demo-53-33-676Z-import-codex-launch-improved:00003",
         "ts": "2026-05-27T06:10:03.000Z",
         "tool": "exec_command",
         "callId": "improved-call-2",
@@ -382,7 +382,7 @@
     ],
     "modelUsage": [
       {
-        "id": "demo-47-25-684Z-import-codex-launch-improved:00006",
+        "id": "demo-53-33-676Z-import-codex-launch-improved:00006",
         "ts": "2026-05-27T06:10:06.000Z",
         "provider": "openai",
         "inputTokens": 1050,
@@ -416,20 +416,20 @@
       "lastTotalTokens": 195,
       "eventCount": 1,
       "source": "codex-session",
-      "latestEventId": "demo-47-25-684Z-import-codex-launch-improved:00006",
+      "latestEventId": "demo-53-33-676Z-import-codex-launch-improved:00006",
       "latestEventTs": "2026-05-27T06:10:06.000Z"
     },
     "phases": [],
     "warnings": [],
     "paths": {
-      "runDir": "[public demo workspace]/.agent-cost/runs/demo-47-25-684Z-import-codex-launch-improved",
-      "stdoutLog": "[public demo workspace]/.agent-cost/runs/demo-47-25-684Z-import-codex-launch-improved/stdout.log",
-      "stderrLog": "[public demo workspace]/.agent-cost/runs/demo-47-25-684Z-import-codex-launch-improved/stderr.log",
-      "events": "[public demo workspace]/.agent-cost/runs/demo-47-25-684Z-import-codex-launch-improved/events.jsonl",
-      "reportJson": "[public demo workspace]/.agent-cost/runs/demo-47-25-684Z-import-codex-launch-improved/report.json",
-      "reportHtml": "[public demo workspace]/.agent-cost/runs/demo-47-25-684Z-import-codex-launch-improved/report.html",
-      "reportShareJson": "[public demo workspace]/.agent-cost/runs/demo-47-25-684Z-import-codex-launch-improved/report.share.json",
-      "reportShareHtml": "[public demo workspace]/.agent-cost/runs/demo-47-25-684Z-import-codex-launch-improved/report.share.html"
+      "runDir": "[public demo workspace]/.agent-cost/runs/demo-53-33-676Z-import-codex-launch-improved",
+      "stdoutLog": "[public demo workspace]/.agent-cost/runs/demo-53-33-676Z-import-codex-launch-improved/stdout.log",
+      "stderrLog": "[public demo workspace]/.agent-cost/runs/demo-53-33-676Z-import-codex-launch-improved/stderr.log",
+      "events": "[public demo workspace]/.agent-cost/runs/demo-53-33-676Z-import-codex-launch-improved/events.jsonl",
+      "reportJson": "[public demo workspace]/.agent-cost/runs/demo-53-33-676Z-import-codex-launch-improved/report.json",
+      "reportHtml": "[public demo workspace]/.agent-cost/runs/demo-53-33-676Z-import-codex-launch-improved/report.html",
+      "reportShareJson": "[public demo workspace]/.agent-cost/runs/demo-53-33-676Z-import-codex-launch-improved/report.share.json",
+      "reportShareHtml": "[public demo workspace]/.agent-cost/runs/demo-53-33-676Z-import-codex-launch-improved/report.share.html"
     },
     "wastePatterns": [
       {
@@ -486,8 +486,8 @@
   ],
   "regressions": [],
   "paths": {
-    "compareDir": "[public demo workspace]/.agent-cost/compares/2026-05-27T16-47-25-781Z-2026-05-27t16-47-25-480z-import-codex-launch-bas-vs-2026-05-27t16-47-25-684z-import-codex-launch-imp",
-    "compareJson": "[public demo workspace]/.agent-cost/compares/2026-05-27T16-47-25-781Z-2026-05-27t16-47-25-480z-import-codex-launch-bas-vs-2026-05-27t16-47-25-684z-import-codex-launch-imp/compare.json",
-    "compareHtml": "[public demo workspace]/.agent-cost/compares/2026-05-27T16-47-25-781Z-2026-05-27t16-47-25-480z-import-codex-launch-bas-vs-2026-05-27t16-47-25-684z-import-codex-launch-imp/compare.html"
+    "compareDir": "[public demo workspace]/.agent-cost/compares/2026-05-27T16-53-33-765Z-2026-05-27t16-53-33-483z-import-codex-launch-bas-vs-2026-05-27t16-53-33-676z-import-codex-launch-imp",
+    "compareJson": "[public demo workspace]/.agent-cost/compares/2026-05-27T16-53-33-765Z-2026-05-27t16-53-33-483z-import-codex-launch-bas-vs-2026-05-27t16-53-33-676z-import-codex-launch-imp/compare.json",
+    "compareHtml": "[public demo workspace]/.agent-cost/compares/2026-05-27T16-53-33-765Z-2026-05-27t16-53-33-483z-import-codex-launch-bas-vs-2026-05-27t16-53-33-676z-import-codex-launch-imp/compare.html"
   }
 }

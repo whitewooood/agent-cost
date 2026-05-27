@@ -1,12 +1,12 @@
 # Release Checklist
 
-这个清单用于第一次公开发布。
+这个清单用于 GitHub-first 公开发布。
 
 ## 当前本地 Release
 
-- Version: `0.1.0`
-- Tag: `v0.1.0`
-- Date: `2026-05-27`
+- Version: `0.2.0`
+- Tag: `v0.2.0`
+- Date: `2026-05-28`
 - Distribution: GitHub source and release tarball
 
 ## 本地发布门禁
@@ -36,7 +36,7 @@ GitHub repository:
 
 ```bash
 git push -u origin master
-git push origin v0.1.0
+git push origin v0.2.0
 ```
 
 `package.json` metadata 应指向：
@@ -64,13 +64,13 @@ git push origin v0.1.0
 npm pack
 ```
 
-把生成的 `whitewoood-agent-cost-0.1.0.tgz` 上传到 `v0.1.0` 的 GitHub
+把生成的 `whitewoood-agent-cost-0.2.0.tgz` 上传到 `v0.2.0` 的 GitHub
 release。
 
 用户可以下载后本地安装：
 
 ```bash
-npm install -g ./whitewoood-agent-cost-0.1.0.tgz
+npm install -g ./whitewoood-agent-cost-0.2.0.tgz
 agent-cost doctor
 ```
 
@@ -81,10 +81,11 @@ binary 仍然叫 `agent-cost`。
 
 ## Release Notes
 
-GitHub release notes 可以直接使用 `CHANGELOG.md` 里的 `0.1.0` 部分。
+GitHub release notes 可以直接使用 `CHANGELOG.md` 里的 `0.2.0` 部分。
 
 公开介绍短文：
 
 > Agent Cost Profiler 是一个本地优先 CLI，用来查看 AI 编程代理把 tokens、
 > context 和 tool calls 花在了哪里。它可以导入 Codex archived sessions、
-> 生成 share-safe 报告，并对比工作流改动前后的 runs。
+> 自动关联高置信度 Codex live runs、生成 share-safe 报告，并对比工作流改动前后的
+> runs。

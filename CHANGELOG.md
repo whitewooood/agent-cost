@@ -9,6 +9,32 @@ still evolving.
 
 - No unreleased changes yet.
 
+## 0.2.0 - 2026-05-28
+
+### Added
+
+- Added Codex live run auto-linking: `agent-cost run --adapter codex -- codex ...`
+  now attempts to link a high-confidence local Codex archived session into the
+  same run after the wrapped process exits.
+- Added conservative Codex session matching with `exact`, `high`, `medium`,
+  `low`, `ambiguous`, and `none` outcomes based on timestamp proximity, cwd,
+  Codex signals, importability, token telemetry, and tool telemetry.
+- Added warnings for missing, weak, or ambiguous Codex archive matches, with
+  manual fallback guidance for `agent-cost codex sessions`,
+  `agent-cost codex preview`, and `agent-cost codex import`.
+- Added `--codex-archive-dir <path>` for fixture-driven and alternate archive
+  testing of live Codex auto-linking.
+- Added Simplified Chinese Codex telemetry and auto-linking documentation.
+
+### Changed
+
+- Updated Codex adapter capability reporting from planned telemetry to
+  high-confidence estimated archive telemetry.
+- Refreshed public README demo assets and release docs for the auto-linking
+  workflow.
+- Reused the explicit Codex session importer for auto-linked telemetry so manual
+  imports and live run linking produce the same normalized report data.
+
 ## 0.1.0 - 2026-05-27
 
 ### Added

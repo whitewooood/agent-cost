@@ -63,7 +63,7 @@ node dist/cli.js report
 GitHub release tarballs can also be installed locally:
 
 ```bash
-npm install -g ./whitewoood-agent-cost-0.1.0.tgz
+npm install -g ./whitewoood-agent-cost-0.2.0.tgz
 agent-cost doctor
 ```
 
