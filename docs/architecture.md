@@ -72,6 +72,7 @@ agent-cost run --adapter <id> -- <agent command>
 agent-cost report [--share-safe] [run-id]
 agent-cost compare <baseline-run> <candidate-run>
 agent-cost adapters
+agent-cost import codex-session <jsonl-path>
 agent-cost doctor
 agent-cost doctor --adapters
 agent-cost clean
@@ -207,6 +208,10 @@ integrations.
 
 Share-safe reports redact local paths, command arguments, output previews, file
 paths, and evidence strings while preserving aggregate metrics.
+
+Imported Codex sessions use the same report pipeline as wrapped command runs.
+The importer writes a normal run directory with `manifest.json`, `events.jsonl`,
+`report.json`, and `report.html`.
 
 ## 6. Normalized Event Schema
 

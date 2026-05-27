@@ -40,6 +40,12 @@ export function makeShareSafeSummary(summary: RunSummary): RunSummary {
     ...summary,
     cwd: "[redacted cwd]",
     command: [summary.command[0] ?? "[command]", "[args redacted]"],
+    import: summary.import
+      ? {
+          ...summary.import,
+          sourcePath: "[redacted source path]"
+        }
+      : undefined,
     timeline: summary.timeline.map((point) => ({
       ...point,
       preview: point.preview ? "[redacted output preview]" : undefined
@@ -55,6 +61,10 @@ export function makeShareSafeSummary(summary: RunSummary): RunSummary {
         path: "[redacted file path]"
       }))
     },
+    toolCalls: summary.toolCalls.map((call) => ({
+      ...call,
+      command: call.command ? "[redacted command]" : undefined
+    })),
     wastePatterns: summary.wastePatterns.map((pattern) => ({
       ...pattern,
       evidence: pattern.evidence.map(() => "[redacted evidence]")
@@ -127,6 +137,19 @@ export function renderHtmlReport(inputSummary: RunSummary, options: ReportOption
     .map((type) => `<tr><td><code>${escapeHtml(type.extension)}</code></td><td>${type.files}</td><td>+${type.added}</td><td>-${type.deleted}</td></tr>`)
     .join("");
   const streamRows = timelineRows(summary.timeline);
+  const usageRows = summary.modelUsage
+    .map(
+      (usage) =>
+        `<tr><td>${escapeHtml(usage.provider ?? "")}</td><td>${escapeHtml(usage.model ?? "")}</td><td>${usage.inputTokens ?? ""}</td><td>${usage.cachedInputTokens ?? ""}</td><td>${usage.outputTokens ?? ""}</td><td>${usage.reasoningOutputTokens ?? ""}</td><td>${usage.totalTokens ?? ""}</td></tr>`
+    )
+    .join("");
+  const toolRows = summary.toolCalls
+    .slice(0, 30)
+    .map(
+      (call) =>
+        `<tr><td>${escapeHtml(call.tool)}</td><td><code>${escapeHtml(call.command ?? "")}</code></td><td>${call.durationMs ?? ""}</td><td>${call.exitCode ?? ""}</td><td>${escapeHtml(call.source)}</td></tr>`
+    )
+    .join("");
 
   return `<!doctype html>
 <html lang="en">
@@ -311,6 +334,20 @@ export function renderHtmlReport(inputSummary: RunSummary, options: ReportOption
       streamRows
         ? `<table><thead><tr><th>Offset</th><th>Stream</th><th>Bytes</th><th>Preview</th></tr></thead><tbody>${streamRows}</tbody></table>`
         : '<section class="panel"><p>No stdout/stderr chunks were captured.</p></section>'
+    }
+
+    <h2>Model Usage</h2>
+    ${
+      usageRows
+        ? `<table><thead><tr><th>Provider</th><th>Model</th><th>Input</th><th>Cached</th><th>Output</th><th>Reasoning</th><th>Total</th></tr></thead><tbody>${usageRows}</tbody></table>`
+        : '<section class="panel"><p>No model usage events were captured.</p></section>'
+    }
+
+    <h2>Tool Calls</h2>
+    ${
+      toolRows
+        ? `<table><thead><tr><th>Tool</th><th>Command</th><th>Duration ms</th><th>Exit</th><th>Source</th></tr></thead><tbody>${toolRows}</tbody></table>`
+        : '<section class="panel"><p>No tool call events were captured.</p></section>'
     }
 
     <h2>Repeated Output</h2>

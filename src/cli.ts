@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { analyzeRun } from "./analyze.js";
 import { listAdapters } from "./adapters/index.js";
 import { compareRuns } from "./compare.js";
+import { importCodexSession } from "./importers/codex-session.js";
 import { comparesDir, runsDir, resolveRunDir } from "./paths.js";
 import { writeHtmlReport, writeShareSafeJson } from "./report.js";
 import { runCommand } from "./run.js";
@@ -15,6 +16,7 @@ Usage:
   agent-cost run [--adapter <id>] -- <command>
   agent-cost report [--share-safe] [run-dir]
   agent-cost compare <baseline-run> <candidate-run>
+  agent-cost import codex-session <jsonl-path>
   agent-cost adapters
   agent-cost doctor
   agent-cost doctor --adapters
@@ -26,6 +28,7 @@ Examples:
   agent-cost report
   agent-cost report --share-safe
   agent-cost compare .agent-cost/runs/run-a .agent-cost/runs/run-b
+  agent-cost import codex-session ~/.codex/archived_sessions/session.jsonl
 `);
 }
 
@@ -83,6 +86,17 @@ async function compare(args: string[]): Promise<void> {
   console.log(`agent-cost: wrote ${summary.paths.compareHtml}`);
 }
 
+async function importCommand(args: string[]): Promise<void> {
+  const [kind, path] = args;
+  if (kind !== "codex-session" || !path) {
+    throw new Error("Usage: agent-cost import codex-session <jsonl-path>");
+  }
+  const result = await importCodexSession(path, process.cwd());
+  console.log(`agent-cost: imported ${result.runId}`);
+  console.log(`agent-cost: wrote ${result.reportJson}`);
+  console.log(`agent-cost: wrote ${result.reportHtml}`);
+}
+
 function printAdapters(): void {
   for (const adapter of listAdapters()) {
     console.log(`${adapter.id} (${adapter.stability}) - ${adapter.displayName}`);
@@ -134,6 +148,9 @@ async function main(): Promise<void> {
         return;
       case "compare":
         await compare(args);
+        return;
+      case "import":
+        await importCommand(args);
         return;
       case "adapters":
         printAdapters();

@@ -55,8 +55,8 @@ archived session JSONL.
 
 ## MVP 2 Decision
 
-MVP 2 exposes a `codex` adapter as an experimental adapter foundation, but it
-does not automatically import Codex archived telemetry into a wrapped run.
+MVP 2 exposed a `codex` adapter as an experimental adapter foundation, but it
+did not automatically import Codex archived telemetry into a wrapped run.
 
 Reason:
 
@@ -72,10 +72,25 @@ Current behavior:
   emits a warning explaining that Codex archive telemetry is not auto-linked.
 - `agent-cost adapters` reports Codex capabilities as planned when local archives
   are present.
+- `agent-cost import codex-session <jsonl-path>` explicitly imports one archived
+  session into a normal agent-cost run directory.
 
-Next implementation step:
+## Import Mapping
 
-- Add an explicit transcript import command, for example
-  `agent-cost import codex-session <path-to-jsonl>`, before attempting automatic
-  live Codex run linking.
+| Codex JSONL record | agent-cost output |
+| --- | --- |
+| `session_meta` | `manifest.import` metadata and manifest cwd/provider/session fields |
+| `event_msg.payload.type = "token_count"` | `model_usage` event |
+| `event_msg.payload.type = "exec_command_end"` | `tool_result` event with command, cwd, duration, exit code, and output preview metadata |
+| `response_item.payload.type = "function_call"` | `tool_call` event with function name, call id, parsed command/workdir when present |
+| `response_item.payload.type = "function_call_output"` | `tool_result` event with call id and output preview metadata |
+| unsupported or malformed record | `warning` event; import continues |
 
+The import is explicit on purpose:
+
+```bash
+agent-cost import codex-session ~/.codex/archived_sessions/session.jsonl
+```
+
+Automatic live run matching remains deferred until there is a reliable way to
+associate a wrapped Codex process with the exact archived session file.

@@ -42,6 +42,7 @@ export interface RunManifest {
   command: string[];
   agentHint: string;
   adapter: AdapterSelection;
+  import?: ImportMetadata;
   exitCode?: number | null;
   signal?: NodeJS.Signals | null;
   paths: {
@@ -56,6 +57,19 @@ export interface RunManifest {
   };
   gitBefore?: GitSnapshot;
   gitAfter?: GitSnapshot;
+}
+
+export interface ImportMetadata {
+  source: "codex-session";
+  sourcePath: string;
+  sessionId?: string;
+  cliVersion?: string;
+  originator?: string;
+  modelProvider?: string;
+  importedAt: string;
+  recordsRead: number;
+  recordsImported: number;
+  recordsSkipped: number;
 }
 
 export type AdapterCapabilityStatus = "exact" | "estimated" | "not-supported" | "planned";
@@ -86,6 +100,7 @@ export interface RunSummary {
   exitCode?: number | null;
   signal?: NodeJS.Signals | null;
   adapter: AdapterSelection;
+  import?: ImportMetadata;
   metrics: {
     stdoutBytes: number;
     stderrBytes: number;

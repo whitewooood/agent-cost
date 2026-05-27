@@ -19,6 +19,7 @@ agent-cost report
 agent-cost report --share-safe
 agent-cost compare <baseline-run> <candidate-run>
 agent-cost adapters
+agent-cost import codex-session <jsonl-path>
 ```
 
 ## MVP 范围
@@ -30,6 +31,7 @@ agent-cost adapters
 - 支持 `agent-cost compare <baseline-run> <candidate-run>`，对比两次 run 的输出体积、估算 token、耗时、diff 和浪费模式变化。
 - 支持 `agent-cost report --share-safe`，隐藏本机路径、命令参数、日志预览、文件路径和证据文本。
 - 支持 `--adapter <id>` 显式选择 adapter，并通过 `agent-cost adapters` 查看能力。
+- 支持 `agent-cost import codex-session <jsonl-path>` 显式导入 Codex archived session，把 token/tool telemetry 转成普通 agent-cost 报告。
 - 给出基于证据的浪费模式建议，例如重复输出、无 diff 大量输出、失败命令、长时间无输出等。
 - 默认所有数据只保存在本地。
 
@@ -60,6 +62,7 @@ node dist/cli.js run --adapter generic -- node -e "console.log('hello from agent
 node dist/cli.js report
 node dist/cli.js report --share-safe
 node dist/cli.js compare <baseline-run> <candidate-run>
+node dist/cli.js import codex-session <jsonl-path>
 ```
 
 运行记录会生成在 `.agent-cost/runs/` 下；对比报告会生成在 `.agent-cost/compares/` 下。两者默认都被 git 忽略。
@@ -81,3 +84,11 @@ MVP 2 加入了 adapter 基础层：
 - `codex`：实验性 adapter 基础。现在可以手动选择，但在可靠的 run-to-session 关联完成前，仍然使用 generic telemetry 捕获被包裹进程。
 
 当前 Codex 本机 telemetry 调研见 [docs/codex-telemetry.md](docs/codex-telemetry.md)。
+
+## Codex Session Import
+
+```bash
+agent-cost import codex-session ~/.codex/archived_sessions/session.jsonl
+```
+
+这个命令要求显式传入 session 文件，不会猜测某次 wrapped run 对应哪个 Codex session。导入后会生成普通的 `report.json` 和 `report.html`，包含 model usage 和 tool-call 表格。

@@ -28,6 +28,7 @@ agent-cost report
 agent-cost report --share-safe
 agent-cost compare <baseline-run> <candidate-run>
 agent-cost adapters
+agent-cost import codex-session <jsonl-path>
 ```
 
 ## MVP Scope
@@ -48,6 +49,9 @@ agent-cost adapters
   previews, file paths, and evidence strings.
 - Select adapters explicitly with `--adapter <id>` and inspect adapter
   capabilities with `agent-cost adapters`.
+- Import Codex archived session JSONL explicitly with
+  `agent-cost import codex-session <jsonl-path>` to turn Codex token/tool
+  telemetry into a normal agent-cost report.
 - Keep all source code, prompts, and traces local by default.
 
 ## Non-Goals For v0
@@ -78,6 +82,7 @@ node dist/cli.js run --adapter generic -- node -e "console.log('hello from agent
 node dist/cli.js report
 node dist/cli.js report --share-safe
 node dist/cli.js compare <baseline-run> <candidate-run>
+node dist/cli.js import codex-session <jsonl-path>
 ```
 
 Generated runs are stored under `.agent-cost/runs/`; generated comparisons are
@@ -104,3 +109,13 @@ MVP 2 includes an adapter foundation:
 
 See [docs/codex-telemetry.md](docs/codex-telemetry.md) for the current local
 Codex telemetry findings.
+
+## Codex Session Import
+
+```bash
+agent-cost import codex-session ~/.codex/archived_sessions/session.jsonl
+```
+
+The import command is explicit on purpose. It does not guess which Codex session
+belongs to a wrapped run. Imported sessions produce normal `report.json` and
+`report.html` files with model usage and tool-call tables.

@@ -30,6 +30,14 @@ export async function createRunDir(cwd: string, command: string[]): Promise<{ ru
   return { runId, runDir };
 }
 
+export async function createImportedRunDir(cwd: string, source: string, label: string): Promise<{ runId: string; runDir: string }> {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const runId = `${stamp}-import-${slugify(source)}-${slugify(label)}`.slice(0, 140);
+  const runDir = join(runsDir(cwd), runId);
+  await mkdir(runDir, { recursive: true });
+  return { runId, runDir };
+}
+
 export async function writeLatestRun(cwd: string, runId: string, runDir: string): Promise<void> {
   await mkdir(agentCostDir(cwd), { recursive: true });
   await writeFile(

@@ -203,3 +203,114 @@ test("analyzer normalizes tool, model, phase, and warning events", async () => {
   assert.equal(summary.metrics.warnings, 1);
   assert.equal(summary.warnings[0].message, "synthetic warning");
 });
+
+test("imports synthetic Codex archived session JSONL into a normal reportable run", async () => {
+  const cwd = await createGitFixture();
+  const fixturePath = join(cwd, "codex-session.jsonl");
+  const records = [
+    {
+      timestamp: "2026-05-27T01:00:00.000Z",
+      type: "session_meta",
+      payload: {
+        id: "session-123",
+        cwd: "/tmp/project",
+        originator: "Codex Desktop",
+        cli_version: "0.128.0-alpha.1",
+        model_provider: "openai"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:01.000Z",
+      type: "response_item",
+      payload: {
+        type: "function_call",
+        name: "exec_command",
+        arguments: JSON.stringify({ cmd: "npm test", workdir: "/tmp/project" }),
+        call_id: "call-1"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:02.000Z",
+      type: "event_msg",
+      payload: {
+        type: "exec_command_end",
+        call_id: "call-1",
+        command: ["/bin/zsh", "-lc", "npm test"],
+        cwd: "/tmp/project",
+        stdout: "ok\n",
+        stderr: "",
+        aggregated_output: "ok\n",
+        exit_code: 0,
+        duration: { secs: 1, nanos: 500000000 },
+        status: "completed"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:03.000Z",
+      type: "event_msg",
+      payload: {
+        type: "token_count",
+        info: {
+          total_token_usage: {
+            input_tokens: 100,
+            cached_input_tokens: 20,
+            output_tokens: 12,
+            reasoning_output_tokens: 4,
+            total_tokens: 112
+          },
+          last_token_usage: {
+            input_tokens: 10,
+            cached_input_tokens: 2,
+            output_tokens: 3,
+            reasoning_output_tokens: 1,
+            total_tokens: 13
+          },
+          model_context_window: 258400
+        }
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:04.000Z",
+      type: "response_item",
+      payload: {
+        type: "function_call_output",
+        call_id: "call-1",
+        output: "Chunk ID: abc\nOutput:\nok\n"
+      }
+    },
+    {
+      timestamp: "2026-05-27T01:00:05.000Z",
+      type: "event_msg",
+      payload: { type: "unsupported_event" }
+    }
+  ];
+  await writeFile(fixturePath, `${records.map((record) => JSON.stringify(record)).join("\n")}\n{bad json\n`, "utf8");
+
+  const imported = await run(process.execPath, [cliPath, "import", "codex-session", fixturePath], cwd);
+  assert.match(imported.stdout, /agent-cost: imported/);
+  const runId = await latestRunId(cwd);
+  await run(process.execPath, [cliPath, "report", "--share-safe", runId], cwd);
+  const report = await readRunJson<any>(cwd, runId, "report.json");
+  const shareSafe = await readRunJson<any>(cwd, runId, "report.share.json");
+  const eventsRaw = await readFile(join(cwd, ".agent-cost", "runs", runId, "events.jsonl"), "utf8");
+
+  assert.equal(report.adapter.selected, "codex");
+  assert.equal(report.import.source, "codex-session");
+  assert.equal(report.import.sessionId, "session-123");
+  assert.equal(report.import.recordsRead, 7);
+  assert.equal(report.import.recordsImported, 5);
+  assert.equal(report.import.recordsSkipped, 2);
+  assert.equal(report.metrics.modelUsageEvents, 1);
+  assert.equal(report.modelUsage[0].inputTokens, 100);
+  assert.equal(report.modelUsage[0].cachedInputTokens, 20);
+  assert.equal(report.modelUsage[0].reasoningOutputTokens, 4);
+  assert.equal(report.metrics.toolCalls, 3);
+  assert.equal(report.toolCalls.some((call: any) => call.command === "npm test"), true);
+  assert.equal(report.toolCalls.some((call: any) => call.exitCode === 0 && call.durationMs === 1500), true);
+  assert.equal(report.metrics.warnings, 2);
+  assert.equal(shareSafe.import.sourcePath, "[redacted source path]");
+  assert.equal(shareSafe.toolCalls.some((call: any) => call.command === "[redacted command]"), true);
+  assert.match(eventsRaw, /model_usage/);
+  assert.match(eventsRaw, /tool_result/);
+  assert.match(eventsRaw, /Skipped malformed JSONL record/);
+});

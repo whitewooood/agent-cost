@@ -380,6 +380,7 @@ export async function analyzeRun(runDir: string): Promise<RunSummary> {
       displayName: manifest.agentHint ?? "Generic CLI",
       capabilities: []
     },
+    import: manifest.import,
     startedAt: manifest.startedAt,
     finishedAt: manifest.finishedAt,
     durationMs,
