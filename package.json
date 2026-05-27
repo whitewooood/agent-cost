@@ -43,6 +43,14 @@
   "engines": {
     "node": ">=20"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/whitewooood/agent-cost.git"
+  },
+  "homepage": "https://github.com/whitewooood/agent-cost#readme",
+  "bugs": {
+    "url": "https://github.com/whitewooood/agent-cost/issues"
+  },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"

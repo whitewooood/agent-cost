@@ -2,6 +2,10 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
+[![CI](https://github.com/whitewooood/agent-cost/actions/workflows/ci.yml/badge.svg)](https://github.com/whitewooood/agent-cost/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/agent-cost.svg)](https://www.npmjs.com/package/agent-cost)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 Local-first token, context, and tool-call profiler for AI coding agents.
 
 Agent Cost Profiler answers one expensive question:

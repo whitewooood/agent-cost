@@ -29,31 +29,31 @@ npm publish --dry-run --registry https://registry.npmjs.org/
 
 ## GitHub Setup
 
-This repository currently needs a real remote URL before GitHub metadata can be
-finalized.
+GitHub repository:
+
+- `https://github.com/whitewooood/agent-cost`
 
 ```bash
-git remote add origin git@github.com:<owner>/agent-cost.git
 git push -u origin master
 git push origin v0.1.0
 ```
 
-After the remote exists, update `package.json` with the real URLs:
+Package metadata should point at:
 
 ```json
 {
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/<owner>/agent-cost.git"
+    "url": "git+https://github.com/whitewooood/agent-cost.git"
   },
-  "homepage": "https://github.com/<owner>/agent-cost#readme",
+  "homepage": "https://github.com/whitewooood/agent-cost#readme",
   "bugs": {
-    "url": "https://github.com/<owner>/agent-cost/issues"
+    "url": "https://github.com/whitewooood/agent-cost/issues"
   }
 }
 ```
 
-Then run the local gate again.
+Then run the local gate again before publishing.
 
 ## npm Publish
 

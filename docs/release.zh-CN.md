@@ -29,30 +29,31 @@ npm publish --dry-run --registry https://registry.npmjs.org/
 
 ## GitHub 设置
 
-当前仓库还需要真实 remote URL，才能最终补齐 GitHub metadata。
+GitHub repository:
+
+- `https://github.com/whitewooood/agent-cost`
 
 ```bash
-git remote add origin git@github.com:<owner>/agent-cost.git
 git push -u origin master
 git push origin v0.1.0
 ```
 
-remote 创建后，在 `package.json` 里补真实 URL：
+`package.json` metadata 应指向：
 
 ```json
 {
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/<owner>/agent-cost.git"
+    "url": "git+https://github.com/whitewooood/agent-cost.git"
   },
-  "homepage": "https://github.com/<owner>/agent-cost#readme",
+  "homepage": "https://github.com/whitewooood/agent-cost#readme",
   "bugs": {
-    "url": "https://github.com/<owner>/agent-cost/issues"
+    "url": "https://github.com/whitewooood/agent-cost/issues"
   }
 }
 ```
 
-然后重新跑本地发布门禁。
+然后在发布前重新跑本地发布门禁。
 
 ## npm 发布
 
