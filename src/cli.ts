@@ -4,6 +4,14 @@ import { join } from "node:path";
 import { analyzeRun } from "./analyze.js";
 import { listAdapters } from "./adapters/index.js";
 import { compareRuns } from "./compare.js";
+import {
+  formatCodexSessionPreview,
+  formatCodexSessionTable,
+  parseSince,
+  resolveCodexSessionInput,
+  scanCodexSessions,
+  summarizeCodexSessionFile
+} from "./codex-sessions.js";
 import { importCodexSession } from "./importers/codex-session.js";
 import { comparesDir, runsDir, resolveRunDir } from "./paths.js";
 import { writeHtmlReport, writeShareSafeJson } from "./report.js";
@@ -17,6 +25,9 @@ Usage:
   agent-cost report [--share-safe] [run-dir]
   agent-cost compare <baseline-run> <candidate-run>
   agent-cost import codex-session <jsonl-path>
+  agent-cost codex sessions [--dir <path>] [--cwd <text>] [--since <date|duration>] [--limit <n>] [--json]
+  agent-cost codex preview [--dir <path>] [--json] <jsonl-path-or-session-id>
+  agent-cost codex import [--dir <path>] <jsonl-path-or-session-id>
   agent-cost adapters
   agent-cost doctor
   agent-cost doctor --adapters
@@ -29,6 +40,9 @@ Examples:
   agent-cost report --share-safe
   agent-cost compare .agent-cost/runs/run-a .agent-cost/runs/run-b
   agent-cost import codex-session ~/.codex/archived_sessions/session.jsonl
+  agent-cost codex sessions --limit 10
+  agent-cost codex preview <session-id>
+  agent-cost codex import <session-id>
 `);
 }
 
@@ -97,6 +111,108 @@ async function importCommand(args: string[]): Promise<void> {
   console.log(`agent-cost: wrote ${result.reportHtml}`);
 }
 
+interface CodexOptions {
+  dir?: string;
+  cwdFilter?: string;
+  since?: Date;
+  limit?: number;
+  json: boolean;
+  positional: string[];
+}
+
+function parseCodexOptions(args: string[]): CodexOptions {
+  const options: CodexOptions = { json: false, positional: [] };
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === "--json") {
+      options.json = true;
+      continue;
+    }
+    if (arg === "--dir" || arg === "--cwd" || arg === "--since" || arg === "--limit") {
+      const value = args[index + 1];
+      if (!value) throw new Error(`Missing value for ${arg}`);
+      if (arg === "--dir") options.dir = value;
+      if (arg === "--cwd") options.cwdFilter = value;
+      if (arg === "--since") options.since = parseSince(value);
+      if (arg === "--limit") {
+        const limit = Number(value);
+        if (!Number.isInteger(limit) || limit <= 0) throw new Error("--limit must be a positive integer.");
+        options.limit = limit;
+      }
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith("--dir=")) {
+      options.dir = arg.slice("--dir=".length);
+      continue;
+    }
+    if (arg.startsWith("--cwd=")) {
+      options.cwdFilter = arg.slice("--cwd=".length);
+      continue;
+    }
+    if (arg.startsWith("--since=")) {
+      options.since = parseSince(arg.slice("--since=".length));
+      continue;
+    }
+    if (arg.startsWith("--limit=")) {
+      const limit = Number(arg.slice("--limit=".length));
+      if (!Number.isInteger(limit) || limit <= 0) throw new Error("--limit must be a positive integer.");
+      options.limit = limit;
+      continue;
+    }
+    if (arg.startsWith("--")) throw new Error(`Unknown codex option: ${arg}`);
+    options.positional.push(arg);
+  }
+  return options;
+}
+
+async function codexCommand(args: string[]): Promise<void> {
+  const [subcommand, ...rest] = args;
+  if (!subcommand || subcommand === "sessions") {
+    const options = parseCodexOptions(rest);
+    const scan = await scanCodexSessions({
+      dir: options.dir,
+      cwdFilter: options.cwdFilter,
+      since: options.since,
+      limit: options.limit
+    });
+    if (options.json) {
+      console.log(JSON.stringify(scan, null, 2));
+      return;
+    }
+    console.log(formatCodexSessionTable(scan));
+    return;
+  }
+
+  if (subcommand === "preview") {
+    const options = parseCodexOptions(rest);
+    const target = options.positional[0];
+    if (!target) throw new Error("Usage: agent-cost codex preview [--dir <path>] [--json] <jsonl-path-or-session-id>");
+    const path = await resolveCodexSessionInput(target, { dir: options.dir });
+    const summary = await summarizeCodexSessionFile(path);
+    if (options.json) {
+      console.log(JSON.stringify(summary, null, 2));
+      return;
+    }
+    console.log(formatCodexSessionPreview(summary));
+    return;
+  }
+
+  if (subcommand === "import") {
+    const options = parseCodexOptions(rest);
+    const target = options.positional[0];
+    if (!target) throw new Error("Usage: agent-cost codex import [--dir <path>] <jsonl-path-or-session-id>");
+    const path = await resolveCodexSessionInput(target, { dir: options.dir });
+    const result = await importCodexSession(path, process.cwd());
+    console.log(`agent-cost: imported ${result.runId}`);
+    console.log(`agent-cost: wrote ${result.reportJson}`);
+    console.log(`agent-cost: wrote ${result.reportHtml}`);
+    return;
+  }
+
+  throw new Error(`Unknown codex command: ${subcommand}`);
+}
+
 function printAdapters(): void {
   for (const adapter of listAdapters()) {
     console.log(`${adapter.id} (${adapter.stability}) - ${adapter.displayName}`);
@@ -151,6 +267,9 @@ async function main(): Promise<void> {
         return;
       case "import":
         await importCommand(args);
+        return;
+      case "codex":
+        await codexCommand(args);
         return;
       case "adapters":
         printAdapters();

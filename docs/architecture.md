@@ -73,6 +73,9 @@ agent-cost report [--share-safe] [run-id]
 agent-cost compare <baseline-run> <candidate-run>
 agent-cost adapters
 agent-cost import codex-session <jsonl-path>
+agent-cost codex sessions [--dir <path>] [--cwd <text>] [--since <date|duration>] [--limit <n>] [--json]
+agent-cost codex preview [--dir <path>] [--json] <jsonl-path-or-session-id>
+agent-cost codex import [--dir <path>] <jsonl-path-or-session-id>
 agent-cost doctor
 agent-cost doctor --adapters
 agent-cost clean
@@ -212,6 +215,10 @@ paths, and evidence strings while preserving aggregate metrics.
 Imported Codex sessions use the same report pipeline as wrapped command runs.
 The importer writes a normal run directory with `manifest.json`, `events.jsonl`,
 `report.json`, and `report.html`.
+
+Codex session discovery is a local pre-import layer. It scans archived session
+JSONL files, summarizes safe metadata and aggregate telemetry, and resolves a
+unique session id to a JSONL path before calling the same importer.
 
 ## 6. Normalized Event Schema
 

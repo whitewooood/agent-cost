@@ -72,6 +72,13 @@ Current behavior:
   emits a warning explaining that Codex archive telemetry is not auto-linked.
 - `agent-cost adapters` reports Codex capabilities as planned when local archives
   are present.
+- `agent-cost codex sessions` scans local archived session JSONL files and shows
+  session metadata, latest cumulative token counts, command counts, failed
+  command counts, and importability without creating an agent-cost run.
+- `agent-cost codex preview <session-id-or-path>` shows a single parsed session
+  summary and top commands before import.
+- `agent-cost codex import <session-id-or-path>` resolves a unique session id
+  from the scanned archive directory and then imports it.
 - `agent-cost import codex-session <jsonl-path>` explicitly imports one archived
   session into a normal agent-cost run directory.
 
@@ -111,8 +118,29 @@ events:
 The import is explicit on purpose:
 
 ```bash
+agent-cost codex sessions
+agent-cost codex preview <session-id>
+agent-cost codex import <session-id>
 agent-cost import codex-session ~/.codex/archived_sessions/session.jsonl
 ```
 
 Automatic live run matching remains deferred until there is a reliable way to
 associate a wrapped Codex process with the exact archived session file.
+
+## Discovery Privacy Boundary
+
+Session discovery is local-only. By default it scans only
+`~/.codex/archived_sessions`; `--dir <path>` can point at a fixture directory or
+another archive directory. It does not inspect `~/.codex/auth.json`, logs, or
+other Codex configuration files.
+
+The scanner is intentionally tolerant:
+
+- Missing or unreadable archive directories return an empty result plus a
+  warning.
+- Malformed JSONL records are counted on that file summary instead of failing
+  the whole command.
+- Files larger than the scan limit are marked not importable for discovery
+  output rather than loaded entirely.
+- Duplicate session ids are detected; id-based import requires a unique match,
+  otherwise the user must pass the JSONL path.

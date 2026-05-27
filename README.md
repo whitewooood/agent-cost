@@ -29,6 +29,9 @@ agent-cost report --share-safe
 agent-cost compare <baseline-run> <candidate-run>
 agent-cost adapters
 agent-cost import codex-session <jsonl-path>
+agent-cost codex sessions --limit 10
+agent-cost codex preview <session-id>
+agent-cost codex import <session-id>
 ```
 
 ## MVP Scope
@@ -52,6 +55,9 @@ agent-cost import codex-session <jsonl-path>
 - Import Codex archived session JSONL explicitly with
   `agent-cost import codex-session <jsonl-path>` to turn Codex token/tool
   telemetry into a normal agent-cost report.
+- Discover local Codex archived sessions with `agent-cost codex sessions`,
+  preview a session before importing it, and import by session id when the id is
+  unique in the scanned archive directory.
 - For imported Codex sessions, show a token summary, cache ratio, context-window
   usage, last-turn token metrics, merged tool calls by call id, and Codex waste
   patterns such as failed commands, repeated commands, low cache ratio, and high
@@ -87,6 +93,9 @@ node dist/cli.js report
 node dist/cli.js report --share-safe
 node dist/cli.js compare <baseline-run> <candidate-run>
 node dist/cli.js import codex-session <jsonl-path>
+node dist/cli.js codex sessions --limit 10
+node dist/cli.js codex preview <session-id>
+node dist/cli.js codex import <session-id>
 ```
 
 Generated runs are stored under `.agent-cost/runs/`; generated comparisons are
@@ -117,12 +126,25 @@ Codex telemetry findings.
 ## Codex Session Import
 
 ```bash
+agent-cost codex sessions
+agent-cost codex sessions --cwd /path/to/project --since 7d --limit 20
+agent-cost codex sessions --json
+agent-cost codex preview <session-id>
+agent-cost codex import <session-id>
 agent-cost import codex-session ~/.codex/archived_sessions/session.jsonl
 ```
 
-The import command is explicit on purpose. It does not guess which Codex session
-belongs to a wrapped run. Imported sessions produce normal `report.json` and
-`report.html` files with model usage, token summary, cache/context metrics, and
-merged tool-call tables. `agent-cost compare` also shows token, cache-ratio,
-failed-tool, and command-count deltas when the compared runs include Codex
-telemetry.
+`agent-cost codex sessions` scans `~/.codex/archived_sessions` by default. Use
+`--dir <path>` for synthetic fixtures or alternate Codex archive locations. The
+scanner reads only archived session JSONL files from that directory; it does not
+read Codex auth files or other sensitive configuration.
+
+The compatibility import command is still available:
+`agent-cost import codex-session <jsonl-path>`. The newer
+`agent-cost codex import <session-id-or-path>` resolves unique session ids from
+the scan directory, then uses the same importer.
+
+Imported sessions produce normal `report.json` and `report.html` files with
+model usage, token summary, cache/context metrics, and merged tool-call tables.
+`agent-cost compare` also shows token, cache-ratio, failed-tool, and
+command-count deltas when the compared runs include Codex telemetry.

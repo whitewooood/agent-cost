@@ -524,3 +524,144 @@ test("compare includes Codex token and merged tool-call deltas", async () => {
   assert.equal(compareReport.improvements.some((item: string) => item.includes("Total model tokens decreased")), true);
   assert.equal(compareReport.improvements.some((item: string) => item.includes("Failed tool calls decreased")), true);
 });
+
+function codexArchiveRecords(input: {
+  sessionId: string;
+  cwd: string;
+  timestamp: string;
+  totalTokens: number;
+  inputTokens: number;
+  cachedInputTokens: number;
+  commands: Array<{ command: string; exitCode: number }>;
+}): any[] {
+  return [
+    {
+      timestamp: input.timestamp,
+      type: "session_meta",
+      payload: {
+        id: input.sessionId,
+        cwd: input.cwd,
+        originator: "Codex Desktop",
+        cli_version: "0.128.0-alpha.1",
+        model_provider: "openai"
+      }
+    },
+    ...input.commands.flatMap((command, index) => [
+      {
+        timestamp: `2026-05-27T04:00:0${index + 1}.000Z`,
+        type: "response_item",
+        payload: {
+          type: "function_call",
+          name: "exec_command",
+          arguments: JSON.stringify({ cmd: command.command, workdir: input.cwd }),
+          call_id: `${input.sessionId}-call-${index + 1}`
+        }
+      },
+      {
+        timestamp: `2026-05-27T04:00:1${index + 1}.000Z`,
+        type: "event_msg",
+        payload: {
+          type: "exec_command_end",
+          call_id: `${input.sessionId}-call-${index + 1}`,
+          command: ["/bin/zsh", "-lc", command.command],
+          cwd: input.cwd,
+          stdout: command.exitCode === 0 ? "ok\n" : "",
+          stderr: command.exitCode === 0 ? "" : "failed\n",
+          aggregated_output: command.exitCode === 0 ? "ok\n" : "failed\n",
+          exit_code: command.exitCode,
+          duration: { secs: 1, nanos: 0 },
+          status: "completed"
+        }
+      }
+    ]),
+    {
+      timestamp: "2026-05-27T04:00:30.000Z",
+      type: "event_msg",
+      payload: {
+        type: "token_count",
+        info: {
+          total_token_usage: {
+            input_tokens: input.inputTokens,
+            cached_input_tokens: input.cachedInputTokens,
+            output_tokens: input.totalTokens - input.inputTokens,
+            reasoning_output_tokens: 0,
+            total_tokens: input.totalTokens
+          },
+          last_token_usage: {
+            input_tokens: 50,
+            cached_input_tokens: 20,
+            output_tokens: 5,
+            reasoning_output_tokens: 0,
+            total_tokens: 55
+          },
+          model_context_window: 4000
+        }
+      }
+    }
+  ];
+}
+
+test("codex session discovery lists, filters, previews, and imports archived sessions", async () => {
+  const cwd = await createGitFixture();
+  const archiveDir = join(cwd, "codex-archives");
+  await mkdir(archiveDir, { recursive: true });
+  const alpha = codexArchiveRecords({
+    sessionId: "alpha-session",
+    cwd: "/tmp/project-alpha",
+    timestamp: "2026-05-27T04:00:00.000Z",
+    totalTokens: 900,
+    inputTokens: 800,
+    cachedInputTokens: 400,
+    commands: [
+      { command: "npm test", exitCode: 1 },
+      { command: "npm test", exitCode: 0 },
+      { command: "rg TODO", exitCode: 0 }
+    ]
+  });
+  const beta = codexArchiveRecords({
+    sessionId: "beta-session",
+    cwd: "/tmp/project-beta",
+    timestamp: "2026-05-20T04:00:00.000Z",
+    totalTokens: 300,
+    inputTokens: 250,
+    cachedInputTokens: 100,
+    commands: [{ command: "npm run build", exitCode: 0 }]
+  });
+  await writeFile(join(archiveDir, "alpha.jsonl"), `${alpha.map((record) => JSON.stringify(record)).join("\n")}\n`, "utf8");
+  await writeFile(join(archiveDir, "beta.jsonl"), `${beta.map((record) => JSON.stringify(record)).join("\n")}\n`, "utf8");
+  await writeFile(join(archiveDir, "bad.jsonl"), "{bad json\n", "utf8");
+
+  const listed = await run(process.execPath, [cliPath, "codex", "sessions", "--dir", archiveDir, "--json"], cwd);
+  const scan = JSON.parse(listed.stdout) as any;
+  assert.equal(scan.sessions.length, 3);
+  assert.equal(scan.sessions.some((session: any) => session.sessionId === "alpha-session" && session.commandCount === 3), true);
+  assert.equal(scan.sessions.some((session: any) => session.sessionId === "alpha-session" && session.failedCommandCount === 1), true);
+  assert.equal(scan.sessions.some((session: any) => session.sessionId === "bad" && session.importable === false), true);
+
+  const filtered = await run(process.execPath, [cliPath, "codex", "sessions", "--dir", archiveDir, "--cwd", "alpha", "--since", "2026-05-26T00:00:00.000Z", "--limit", "1"], cwd);
+  assert.match(filtered.stdout, /alpha-session/);
+  assert.doesNotMatch(filtered.stdout, /beta-session/);
+
+  const preview = await run(process.execPath, [cliPath, "codex", "preview", "--dir", archiveDir, "alpha-session"], cwd);
+  assert.match(preview.stdout, /Codex session alpha-session/);
+  assert.match(preview.stdout, /900 total/);
+  assert.match(preview.stdout, /3 total, 1 failed/);
+  assert.match(preview.stdout, /2x \(1 failed\) \/bin\/zsh -lc npm test/);
+
+  const previewJson = await run(process.execPath, [cliPath, "codex", "preview", "--json", join(archiveDir, "bad.jsonl")], cwd);
+  const badPreview = JSON.parse(previewJson.stdout) as any;
+  assert.equal(badPreview.importable, false);
+  assert.equal(badPreview.malformedRecords, 1);
+
+  const imported = await run(process.execPath, [cliPath, "codex", "import", "--dir", archiveDir, "alpha-session"], cwd);
+  assert.match(imported.stdout, /agent-cost: imported/);
+  const runId = await latestRunId(cwd);
+  const report = await readRunJson<any>(cwd, runId, "report.json");
+  assert.equal(report.import.sessionId, "alpha-session");
+  assert.equal(report.metrics.toolCalls, 3);
+  assert.equal(report.tokenUsage.totalTokens, 900);
+
+  const missing = await run(process.execPath, [cliPath, "codex", "sessions", "--dir", join(cwd, "missing")], cwd);
+  assert.match(missing.stdout, /No Codex sessions found/);
+  assert.match(missing.stdout, /warning:/);
+});
